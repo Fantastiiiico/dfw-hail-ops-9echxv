@@ -170,6 +170,46 @@
     return (num(sqft) / 100) * (1 + num(wastePct) / 100);
   }
   function sqftFromM2(m2) { return num(m2) * M2_TO_FT2; }
+  var DEFAULT_RATES = { good: 475, better: 525, best: 650 };
+  var STEEP_ADDER = 0.12;
+  var STORY_ADDER = 0.08;
+  function roundEnd7(n) {
+    n = Math.round(num(n));
+    var r = ((n % 10) + 10) % 10;
+    if (r === 7) return n;
+    var down = r >= 7 ? r - 7 : r + 3;
+    var up = r <= 7 ? 7 - r : 17 - r;
+    if (up < down || up === down) return n + up;
+    return n - down;
+  }
+  function ballpark(o) {
+    o = o || {};
+    var squares = num(o.squares);
+    var rate = num(o.rate);
+    var mult = 1 + (o.steep ? STEEP_ADDER : 0) + (o.story ? STORY_ADDER : 0);
+    var raw = squares * rate * mult;
+    return { squares: squares, rate: rate, mult: mult, raw: raw, total: roundEnd7(raw) };
+  }
+  function materialTakeoff(o) {
+    o = o || {};
+    var sq = num(o.totalSquares);
+    var eave = num(o.eave), rake = num(o.rake), ridge = num(o.ridge), hip = num(o.hip), valley = num(o.valley);
+    var iceLf = valley + (o.iceEaves ? eave : 0);
+    function up(n) { return Math.ceil(num(n)); }
+    return {
+      shingles: up(sq * 3),
+      starter: up((eave + rake) / 105),
+      hipRidge: up((ridge + hip) / 30),
+      underlayment: up(sq / 10),
+      iceWater: up(iceLf / 65),
+      dripEdge: up(((eave + rake) * 1.05) / 10),
+      coilNails: up(sq / 16),
+      capNails: up(sq / 20),
+      boots: up(o.boots),
+      decking: up(o.decking),
+      flashing: num(o.flashing)
+    };
+  }
   function wasteTable(sqft, recommended) {
     return WASTE_PCTS.map(function (pct) {
       var squares = squaresAt(sqft, pct);
@@ -390,6 +430,12 @@
     M2_TO_FT2: M2_TO_FT2,
     sqftFromM2: sqftFromM2,
     pitchRise: pitchRise,
+    DEFAULT_RATES: DEFAULT_RATES,
+    STEEP_ADDER: STEEP_ADDER,
+    STORY_ADDER: STORY_ADDER,
+    roundEnd7: roundEnd7,
+    ballpark: ballpark,
+    materialTakeoff: materialTakeoff,
     polyArea: polyArea,
     polyPerim: polyPerim,
     slopeFactor: slopeFactor,

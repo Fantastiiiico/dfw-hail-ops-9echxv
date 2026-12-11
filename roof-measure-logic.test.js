@@ -134,4 +134,38 @@ assert.strictEqual(low.confidence, 'Low');
 assert.strictEqual(low.wastePct, 7);
 assert.strictEqual(low.pitchLabel, '4/12');
 
+assert.strictEqual(L.DEFAULT_RATES.good, 475);
+assert.strictEqual(L.DEFAULT_RATES.better, 525);
+assert.strictEqual(L.DEFAULT_RATES.best, 650);
+assert.strictEqual(L.roundEnd7(12207), 12207);
+assert.strictEqual(L.roundEnd7(12208), 12207);
+assert.strictEqual(L.roundEnd7(12200), 12197);
+assert.strictEqual(L.roundEnd7(12202), 12207);
+assert.strictEqual(L.roundEnd7(12203), 12207);
+assert.strictEqual(L.roundEnd7(100), 97);
+[12207, 97, 107, 4757, 17].forEach(function (n) { assert.strictEqual(L.roundEnd7(n) % 10, 7); });
+var plain = L.ballpark({ squares: 10, rate: 475, steep: false, story: false });
+assert.strictEqual(plain.raw, 4750);
+assert.strictEqual(plain.total % 10, 7);
+var steep = L.ballpark({ squares: 10, rate: 475, steep: true, story: true });
+assert.ok(Math.abs(steep.raw - 4750 * (1 + L.STEEP_ADDER + L.STORY_ADDER)) < 1e-9);
+assert.strictEqual(steep.total % 10, 7);
+var order = L.materialTakeoff({
+  totalSquares: 25.5, eave: 100, rake: 80, ridge: 40, hip: 20, valley: 30,
+  flashing: 12, boots: 3.2, decking: 4.1, iceEaves: false
+});
+assert.strictEqual(order.shingles, Math.ceil(25.5 * 3));
+assert.strictEqual(order.starter, Math.ceil((100 + 80) / 105));
+assert.strictEqual(order.hipRidge, Math.ceil((40 + 20) / 30));
+assert.strictEqual(order.underlayment, Math.ceil(25.5 / 10));
+assert.strictEqual(order.iceWater, Math.ceil(30 / 65));
+assert.strictEqual(order.dripEdge, Math.ceil(((100 + 80) * 1.05) / 10));
+assert.strictEqual(order.coilNails, Math.ceil(25.5 / 16));
+assert.strictEqual(order.capNails, Math.ceil(25.5 / 20));
+assert.strictEqual(order.boots, 4);
+assert.strictEqual(order.decking, 5);
+var iced = L.materialTakeoff({ totalSquares: 25.5, eave: 100, rake: 0, ridge: 0, hip: 0, valley: 30, iceEaves: true });
+assert.strictEqual(iced.iceWater, Math.ceil((30 + 100) / 65));
+assert.strictEqual(L.materialTakeoff({ totalSquares: 0, eave: 0, rake: 0, ridge: 0, hip: 0, valley: 0 }).shingles, 0);
+
 console.log('roof-measure-logic ok', 'sample sqft', Math.round(sample.areaSqft), 'squares', sample.squares.toFixed(1));

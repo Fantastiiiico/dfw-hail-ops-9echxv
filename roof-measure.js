@@ -357,6 +357,163 @@
     return '<div class="rm-tile"><span>' + Lgc.esc(label) + '</span><b>' + value + '</b>'
       + (note ? '<em class="' + Lgc.esc(conf || '') + '">' + Lgc.esc(note) + '</em>' : '') + '</div>';
   }
+  var RATE_KEY = 'varro_shingle_rates_v1';
+  function money(n) { return '$' + Math.round(n).toLocaleString('en-US'); }
+  function pitchNum(label) {
+    var m = String(label || '').match(/(\d+(?:\.\d+)?)\s*\/\s*12/);
+    return m ? +m[1] : 0;
+  }
+  function loadRates() {
+    var d = { good: Lgc.DEFAULT_RATES.good, better: Lgc.DEFAULT_RATES.better, best: Lgc.DEFAULT_RATES.best };
+    try {
+      var s = JSON.parse(localStorage.getItem(RATE_KEY) || 'null');
+      if (s) ['good', 'better', 'best'].forEach(function (k) { if (+s[k] > 0) d[k] = +s[k]; });
+    } catch (e) {}
+    return d;
+  }
+  function saveRates() {
+    var r = {
+      good: +$('rm_rate_good').value,
+      better: +$('rm_rate_better').value,
+      best: +$('rm_rate_best').value
+    };
+    try { localStorage.setItem(RATE_KEY, JSON.stringify(r)); } catch (e) {}
+    return r;
+  }
+  function estimateHtml(rep) {
+    var rates = loadRates();
+    var steep = pitchNum(rep.pitchLabel) >= 8;
+    var story = rep.stories >= 2;
+    var wasteOpts = [0, 7, 10, 11, 12, 15].map(function (p) {
+      return '<option value="' + p + '"' + (p === 10 ? ' selected' : '') + '>' + p + '%</option>';
+    }).join('');
+    return '<section class="rm-card" id="rm_calc"><h3>Quick estimate</h3>'
+      + '<div class="rm-modes" role="tablist"><button type="button" class="on" data-mode="ball">Ballpark</button><button type="button" data-mode="take">Material Takeoff</button></div>'
+      + '<div id="rm_ball"><p class="rm-sub">Squares with waste, times the $/sq you set. Steep is +' + Math.round(Lgc.STEEP_ADDER * 100) + '% and 2-story is +' + Math.round(Lgc.STORY_ADDER * 100) + '% when checked. Totals are rounded to end in 7.</p>'
+      + '<label class="rm-sub">Waste <select class="rm-wastepick" id="rm_waste">' + wasteOpts + '</select></label>'
+      + '<p class="rm-sub" id="rm_sqline"></p>'
+      + '<div class="rm-togs"><label><input type="checkbox" id="rm_steep"' + (steep ? ' checked' : '') + '> Steep pitch (8/12+)</label>'
+      + '<label><input type="checkbox" id="rm_story"' + (story ? ' checked' : '') + '> 2-story</label></div>'
+      + '<div class="rm-prices">'
+      + priceRow('good', 'Good', 'IKO Dynasty', rates.good)
+      + priceRow('better', 'Better', 'IKO Nordic', rates.better)
+      + priceRow('best', 'Best', 'IKO Designer / Armourshake', rates.best)
+      + '</div><p class="rm-sub">Ballpark only — not a binding quote or material order.</p></div>'
+      + '<div id="rm_take" hidden><p class="rm-sub">For ordering from a verified Roofr or EagleView report. Google Solar gives roof area and pitch. Edge lengths come from that verified report before materials are ordered.</p>'
+      + '<div class="rm-grid">'
+      + numField('rm_tsq', 'Total squares (w/ waste)', '')
+      + numField('rm_eave', 'Eave (LF)', '0')
+      + numField('rm_rake', 'Rake (LF)', '0')
+      + numField('rm_ridge', 'Ridge (LF)', '0')
+      + numField('rm_hip', 'Hip (LF)', '0')
+      + numField('rm_valley', 'Valley (LF)', '0')
+      + numField('rm_flash', 'Step/wall flashing (LF)', '0')
+      + numField('rm_boots', 'Pipe boots / vents (qty)', '0')
+      + numField('rm_deck', 'Decking sheets', '0')
+      + '</div>'
+      + '<label class="rm-togs"><span><input type="checkbox" id="rm_ice"> Ice &amp; water on eaves too</span></label>'
+      + '<ul class="rm-order" id="rm_order"></ul>'
+      + '<button type="button" class="rm-btn go wide" id="rm_copy">Copy order list</button>'
+      + '<p class="rm-sub" id="rm_copy_msg"></p>'
+      + '<p class="rm-sub">Order a verified report: <a href="https://roofr.com" target="_blank" rel="noopener">Roofr</a> · <a href="https://www.eagleview.com" target="_blank" rel="noopener">EagleView</a></p>'
+      + '</div></section>';
+  }
+  function priceRow(id, tier, name, rate) {
+    return '<div class="rm-price"><div class="tier">' + tier + ' · ' + name + '</div><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:4px"><b class="amt" id="rm_amt_' + id + '">—</b>'
+      + '<label class="rm-sub">$/sq <input id="rm_rate_' + id + '" type="number" min="0" step="1" inputmode="decimal" value="' + rate + '"></label></div></div>';
+  }
+  function numField(id, label, val) {
+    return '<label>' + label + '<input id="' + id + '" type="number" min="0" step="any" inputmode="decimal" value="' + val + '"></label>';
+  }
+  function wireEstimate(rep) {
+    var takeoffEdited = false;
+    function squaresNow() {
+      var waste = +$('rm_waste').value;
+      return Lgc.squaresAt(rep.areaSqft, waste);
+    }
+    function paintBall() {
+      var sq = squaresNow();
+      var steep = $('rm_steep').checked, story = $('rm_story').checked;
+      $('rm_sqline').textContent = Lgc.fmtNum(sq, 1) + ' squares with ' + $('rm_waste').value + '% waste';
+      ['good', 'better', 'best'].forEach(function (id) {
+        var b = Lgc.ballpark({ squares: sq, rate: +$('rm_rate_' + id).value, steep: steep, story: story });
+        $('rm_amt_' + id).textContent = money(b.total);
+      });
+      if (!takeoffEdited) $('rm_tsq').value = String(Math.round(sq * 100) / 100);
+      saveRates();
+    }
+    function readTake() {
+      return Lgc.materialTakeoff({
+        totalSquares: +$('rm_tsq').value, eave: +$('rm_eave').value, rake: +$('rm_rake').value,
+        ridge: +$('rm_ridge').value, hip: +$('rm_hip').value, valley: +$('rm_valley').value,
+        flashing: +$('rm_flash').value, boots: +$('rm_boots').value, decking: +$('rm_deck').value,
+        iceEaves: $('rm_ice').checked
+      });
+    }
+    function paintTake() {
+      var t = readTake();
+      var rows = [
+        ['Shingles', t.shingles + ' bundles'],
+        ['Starter strip', t.starter + ' bundles'],
+        ['Hip & ridge cap', t.hipRidge + ' bundles'],
+        ['Synthetic underlayment', t.underlayment + ' rolls'],
+        ['Ice & water', t.iceWater + ' rolls'],
+        ['Drip edge', t.dripEdge + ' sticks'],
+        ['Coil roofing nails', t.coilNails + ' boxes'],
+        ['Cap nails', t.capNails + ' boxes'],
+        ['Step/wall flashing', Lgc.fmtNum(t.flashing, 0) + ' LF'],
+        ['Pipe boots / vents', t.boots],
+        ['Decking sheets', t.decking]
+      ];
+      $('rm_order').innerHTML = rows.map(function (r) { return '<li><span>' + r[0] + '</span><b>' + r[1] + '</b></li>'; }).join('');
+    }
+    function orderText() {
+      var t = readTake();
+      return [
+        'Varro Restoration material order',
+        rep.address,
+        'Total squares with waste: ' + ($('rm_tsq').value || '0'),
+        'Shingles: ' + t.shingles + ' bundles',
+        'Starter strip: ' + t.starter + ' bundles',
+        'Hip & ridge cap: ' + t.hipRidge + ' bundles',
+        'Synthetic underlayment: ' + t.underlayment + ' rolls',
+        'Ice & water: ' + t.iceWater + ' rolls',
+        'Drip edge: ' + t.dripEdge + ' sticks (10 ft)',
+        'Coil roofing nails: ' + t.coilNails + ' boxes',
+        'Cap nails: ' + t.capNails + ' boxes',
+        'Step/wall flashing: ' + ($('rm_flash').value || '0') + ' LF',
+        'Pipe boots / vents: ' + t.boots,
+        'Decking sheets: ' + t.decking,
+        'Edge lengths are from a verified report. Google Solar supplies area and pitch only.'
+      ].join('\n');
+    }
+    $('rm_calc').querySelectorAll('[data-mode]').forEach(function (b) {
+      b.onclick = function () {
+        var mode = b.getAttribute('data-mode');
+        $('rm_ball').hidden = mode !== 'ball';
+        $('rm_take').hidden = mode !== 'take';
+        $('rm_calc').querySelectorAll('[data-mode]').forEach(function (x) { x.classList.toggle('on', x === b); });
+      };
+    });
+    ['rm_waste', 'rm_steep', 'rm_story', 'rm_rate_good', 'rm_rate_better', 'rm_rate_best'].forEach(function (id) {
+      $(id).addEventListener('input', paintBall);
+      $(id).addEventListener('change', paintBall);
+    });
+    ['rm_tsq', 'rm_eave', 'rm_rake', 'rm_ridge', 'rm_hip', 'rm_valley', 'rm_flash', 'rm_boots', 'rm_deck', 'rm_ice'].forEach(function (id) {
+      $(id).addEventListener('input', function () {
+        if (id === 'rm_tsq') takeoffEdited = true;
+        paintTake();
+      });
+    });
+    $('rm_copy').onclick = function () {
+      var text = orderText();
+      var done = function () { $('rm_copy_msg').textContent = 'Order list copied.'; };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, function () { window.prompt('Copy this order list:', text); });
+      else window.prompt('Copy this order list:', text);
+    };
+    paintBall();
+    paintTake();
+  }
   function showReport(rep) {
     report = rep;
     selected = -1;
@@ -387,6 +544,7 @@
         + Lgc.fmtNum(row.squares, 1) + '</td><td>' + Lgc.fmtNum(row.bundles, 0) + '</td></tr>';
     });
     h += '</tbody></table></section>';
+    h += estimateHtml(rep);
     var facetSum = rep.facets.reduce(function (s, f) { return s + f.sqft; }, 0);
     var sumNote = 'Facet surfaces add to ' + Lgc.fmtFt(facetSum) + ' sq ft, the total roof area above. Letters on the plan match the list. Areas are sloped surface, not the flat footprint.';
     if (rep.wholeRoofSqft && Math.abs(rep.wholeRoofSqft - facetSum) > 1) {
@@ -402,6 +560,7 @@
     $('rm_report').innerHTML = h;
     renderFacets();
     showScreen('report');
+    wireEstimate(rep);
     $('rm_pdf').onclick = printReport;
     $('rm_again').onclick = function () { showScreen('home'); };
     $('rm_full').onclick = function () {

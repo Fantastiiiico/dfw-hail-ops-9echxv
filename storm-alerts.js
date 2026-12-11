@@ -81,9 +81,9 @@
     collapsed: true,
     expandNote: '',
     list: [],
-    icons: true
+    icons: false
   };
-  try { state.icons = localStorage.getItem('varroAlertMapIcons') !== '0'; } catch (e) {}
+  try { state.icons = localStorage.getItem('varroAlertMapIcons') === '1'; } catch (e) {}
   var ZONE = {};
   var M = null;
   var layer = null;
@@ -501,12 +501,24 @@
       this.setAttribute('aria-expanded', state.collapsed ? 'false' : 'true');
       render();
     };
-    sheet.querySelector('#asIcons').onchange = function () {
-      state.icons = !!this.checked;
+    function applyIcons(on) {
+      state.icons = !!on;
       try { localStorage.setItem('varroAlertMapIcons', state.icons ? '1' : '0'); } catch (e) {}
+      var as = document.getElementById('asIcons');
+      var layer = document.getElementById('layer_icons');
+      if (as) as.checked = state.icons;
+      if (layer) layer.checked = state.icons;
       drawKey = '';
       drawMarkers();
-    };
+    }
+    sheet.querySelector('#asIcons').onchange = function () { applyIcons(this.checked); };
+    var layerIcons = document.getElementById('layer_icons');
+    if (layerIcons) {
+      layerIcons.checked = state.icons;
+      layerIcons.onchange = function () { applyIcons(this.checked); };
+    }
+    api.setIcons = applyIcons;
+    api.iconsOn = function () { return state.icons; };
     [].forEach.call(sheet.querySelectorAll('.as-chips button'), function (b) {
       b.onclick = function () {
         state.filter = b.getAttribute('data-f');
