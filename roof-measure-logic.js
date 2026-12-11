@@ -2,7 +2,7 @@
    Pure functions: sample roof, Google Solar buildingInsights normalization,
    waste table, and plan/3D geometry. No network and no secrets. */
 (function (root) {
-  var M2_TO_FT2 = 10.76391041671;
+  var M2_TO_FT2 = 10.7639104;
   var M_TO_FT = 3.280839895013;
   var COLORS = ['#2F6FED', '#E85D4C', '#1F9D55', '#E39B12', '#7C5CBF', '#1497A6', '#E07A3D', '#3D7A5A', '#D4537E', '#3B5BDB', '#0CA678', '#C084FC'];
   var WASTE_PCTS = [0, 7, 10, 11, 12, 15];
@@ -57,9 +57,11 @@
     var t = num(pitch12) / 12;
     return Math.sqrt(1 + t * t);
   }
+  function pitchRise(deg) {
+    return Math.tan(num(deg) * Math.PI / 180) * 12;
+  }
   function pitchFromDegrees(deg) {
-    var rise = 12 * Math.tan(num(deg) * Math.PI / 180);
-    return Math.round(rise * 2) / 2;
+    return Math.round(pitchRise(deg) * 2) / 2;
   }
   function pitchLabel(rise) {
     var r = Math.round(num(rise) * 2) / 2;
@@ -122,8 +124,8 @@
       azimuthLabel: azimuthLabel(raw.azimuth),
       planM2: plan,
       areaM2: sloped,
-      sqft: sloped * M2_TO_FT2,
-      groundSqft: plan * M2_TO_FT2
+      sqft: sqftFromM2(sloped),
+      groundSqft: sqftFromM2(plan)
     };
   }
 
@@ -165,8 +167,9 @@
     return { lo: lo * M_TO_FT, hi: hi * M_TO_FT };
   }
   function squaresAt(sqft, wastePct) {
-    return (num(sqft) * (1 + num(wastePct) / 100)) / 100;
+    return (num(sqft) / 100) * (1 + num(wastePct) / 100);
   }
+  function sqftFromM2(m2) { return num(m2) * M2_TO_FT2; }
   function wasteTable(sqft, recommended) {
     return WASTE_PCTS.map(function (pct) {
       var squares = squaresAt(sqft, pct);
@@ -195,9 +198,11 @@
 
   function assemble(opts) {
     var facets = (opts.facets || []).map(facetModel);
-    var sqft = facets.reduce(function (s, f) { return s + f.sqft; }, 0);
-    if (opts.areaSqft > 0) sqft = opts.areaSqft;
-    var ground = opts.groundSqft > 0 ? opts.groundSqft : facets.reduce(function (s, f) { return s + f.groundSqft; }, 0);
+    var facetSqft = facets.reduce(function (s, f) { return s + f.sqft; }, 0);
+    var facetGround = facets.reduce(function (s, f) { return s + f.groundSqft; }, 0);
+    var wholeRoofSqft = opts.areaSqft > 0 ? opts.areaSqft : null;
+    var sqft = facetSqft > 0 ? facetSqft : (wholeRoofSqft || 0);
+    var ground = opts.groundSqft > 0 ? opts.groundSqft : facetGround;
     var outline = opts.outline || null;
     var perimM = outline && outline.length ? polyPerim(outline) : null;
     var waste = opts.wastePct != null ? opts.wastePct : recommendWaste(facets.length);
@@ -219,7 +224,10 @@
       stories: opts.stories == null ? null : opts.stories,
       storiesNote: opts.storiesNote || '',
       areaSqft: sqft,
+      facetSqft: facetSqft,
+      wholeRoofSqft: wholeRoofSqft,
       groundSqft: ground,
+      baseSquares: sqft / 100,
       squares: squares,
       pitchLabel: pitch,
       facetCount: facets.length,
@@ -345,8 +353,8 @@
       });
     });
     var whole = sp.wholeRoofStats || {};
-    var areaSqft = num(whole.areaMeters2) > 0 ? num(whole.areaMeters2) * M2_TO_FT2 : 0;
-    var groundSqft = num(whole.groundAreaMeters2) > 0 ? num(whole.groundAreaMeters2) * M2_TO_FT2 : 0;
+    var areaSqft = num(whole.areaMeters2) > 0 ? sqftFromM2(whole.areaMeters2) : 0;
+    var groundSqft = num(whole.groundAreaMeters2) > 0 ? sqftFromM2(whole.groundAreaMeters2) : 0;
     if (!facets.length && !(areaSqft > 0)) return null;
     var q = qualityConfidence(json.imageryQuality);
     return assemble({
@@ -380,6 +388,8 @@
     COLORS: COLORS,
     WASTE_PCTS: WASTE_PCTS,
     M2_TO_FT2: M2_TO_FT2,
+    sqftFromM2: sqftFromM2,
+    pitchRise: pitchRise,
     polyArea: polyArea,
     polyPerim: polyPerim,
     slopeFactor: slopeFactor,

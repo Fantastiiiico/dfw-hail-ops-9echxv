@@ -387,7 +387,12 @@
         + Lgc.fmtNum(row.squares, 1) + '</td><td>' + Lgc.fmtNum(row.bundles, 0) + '</td></tr>';
     });
     h += '</tbody></table></section>';
-    h += '<section class="rm-card"><h3>2D roof facets</h3><p class="rm-sub">Top-down color by facet. Tap a shape to highlight its card.</p><div class="rm-canvas-wrap"><canvas id="rm_c2" width="640" height="420"></canvas></div></section>';
+    var facetSum = rep.facets.reduce(function (s, f) { return s + f.sqft; }, 0);
+    var sumNote = 'Facet surfaces add to ' + Lgc.fmtFt(facetSum) + ' sq ft, the total roof area above. Letters on the plan match the list. Areas are sloped surface, not the flat footprint.';
+    if (rep.wholeRoofSqft && Math.abs(rep.wholeRoofSqft - facetSum) > 1) {
+      sumNote += ' Google’s whole-roof figure is ' + Lgc.fmtFt(rep.wholeRoofSqft) + ' sq ft.';
+    }
+    h += '<section class="rm-card"><h3>2D roof facets</h3><p class="rm-sub">Plan view, north up. Tap a shape to highlight its card.</p><div class="rm-canvas-wrap"><canvas id="rm_c2" width="640" height="420" aria-label="2D roof facet plan, north up"></canvas></div><p class="rm-sub">' + Lgc.esc(sumNote) + '</p></section>';
     h += '<div class="rm-facets" id="rm_facets"></div>';
     h += '<section class="rm-card" id="rm_stage"><div class="rm-stage-h"><b>3D roof</b><button type="button" class="rm-btn ghost" id="rm_reset">Reset</button><button type="button" class="rm-btn go" id="rm_full">Full screen</button></div>'
       + '<canvas id="rm_c3" width="640" height="420"></canvas><p class="rm-sub">Drag to rotate. Scroll or pinch to zoom.</p></section>';
@@ -463,15 +468,25 @@
       ctx.strokeStyle = '#fff';
       ctx.stroke();
       var c = f.centroid;
+      var label = f.letter;
+      var wide = Math.abs(g.s) > 8;
       ctx.fillStyle = '#fff';
       ctx.font = '700 13px system-ui,sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(f.letter, g.x(c[0]), g.y(c[1]) + 4);
+      ctx.fillText(label, g.x(c[0]), g.y(c[1]) + (wide ? -2 : 4));
+      if (wide) {
+        ctx.font = '600 10px system-ui,sans-serif';
+        ctx.fillText(Math.round(f.sqft) + ' ft²', g.x(c[0]), g.y(c[1]) + 11);
+      }
     });
     ctx.fillStyle = '#1c1917';
     ctx.font = '700 12px system-ui,sans-serif';
     ctx.textAlign = 'left';
     ctx.fillText('N', 16, 18);
+    ctx.font = '600 11px system-ui,sans-serif';
+    ctx.textAlign = 'right';
+    ctx.fillText('Plan · north up', o.w - 12, 18);
+    ctx.textAlign = 'left';
     ctx.beginPath(); ctx.moveTo(22, 26); ctx.lineTo(22, 48); ctx.strokeStyle = '#1c1917'; ctx.lineWidth = 1.5; ctx.stroke();
     ctx.beginPath(); ctx.moveTo(22, 26); ctx.lineTo(17, 34); ctx.lineTo(27, 34); ctx.closePath(); ctx.fill();
   }
