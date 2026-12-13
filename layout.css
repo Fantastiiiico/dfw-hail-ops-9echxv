@@ -1,0 +1,153 @@
+/* One type and spacing scale for the phone. Loaded last so sheets match. */
+:root {
+  --fs-title: 20px;
+  --fs-section: 16px;
+  --fs-body: 15px;
+  --fs-caption: 13px;
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 16px;
+  --sp-4: 24px;
+  --btn: 52px;
+  --btn-sm: 44px;
+  --radius: 14px;
+  --nav: 64px;
+}
+body {
+  font-size: var(--fs-body);
+  line-height: 1.4;
+  padding-bottom: calc(var(--nav) + env(safe-area-inset-bottom) + var(--sp-3));
+}
+.bnav button {
+  height: var(--nav);
+  min-height: var(--nav);
+  font-size: 11px;
+  font-weight: 700;
+  gap: var(--sp-1);
+  min-width: 0;
+  padding: 0 var(--sp-1);
+}
+.bnav button span { font-size: 20px; line-height: 1; }
+.sheet {
+  max-height: min(78dvh, 680px);
+  border-radius: 16px 16px 0 0;
+  padding: var(--sp-2) var(--sp-3) calc(32px + env(safe-area-inset-bottom));
+}
+.sheet h3 { font-size: var(--fs-title); line-height: 1.25; margin: var(--sp-1) 0 var(--sp-2); }
+.sheet h4 { font-size: var(--fs-caption); margin: var(--sp-3) 0 var(--sp-2); letter-spacing: .04em; }
+.sheet .opt { min-height: var(--btn-sm); padding: var(--sp-2) var(--sp-3); border-radius: var(--radius); margin: var(--sp-2) 0; }
+.sheet .ic { width: 44px; height: 44px; }
+.btn, .kopt { min-height: var(--btn-sm); border-radius: var(--radius); }
+.card h2, .card h3, #cv_house h3, #sag h2, #rmv h2, .fv .wt b {
+  font-size: var(--fs-title);
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  overflow-wrap: break-word;
+}
+#propchip {
+  margin: var(--sp-2) var(--sp-3);
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--radius);
+  font-size: var(--fs-body);
+  line-height: 1.35;
+  overflow-wrap: break-word;
+}
+#propchip button { min-height: var(--btn-sm); font-size: var(--fs-body); }
+#cv_house {
+  position: fixed;
+  left: var(--sp-2);
+  right: var(--sp-2);
+  bottom: calc(var(--nav) + var(--cvdock, 176px) + env(safe-area-inset-bottom) + var(--sp-2));
+  max-height: min(340px, calc(100dvh - var(--nav) - var(--cvdock, 176px) - 200px - env(safe-area-inset-bottom)));
+  z-index: 1600;
+  padding: 12px var(--sp-3);
+  border-radius: var(--radius);
+}
+#cv_house .facts { margin-top: var(--sp-1); font-size: var(--fs-body); line-height: 1.3; }
+#cv_house .acts { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-2); margin-top: var(--sp-2); }
+#cv_house .acts .go { margin-top: 0; height: 56px; min-height: 56px; white-space: normal; line-height: 1.15; padding: 4px 8px; }
+#cv_house h3 { margin: 0 0 var(--sp-2); font-size: 18px; }
+#cv_house .mu, #cv_house .opener, #sag .fine, #rmv .rm-sub { font-size: var(--fs-caption); line-height: 1.35; }
+#cv_house .go, #sag .go, #rmv .rm-btn.go, #rmv .rm-btn.navy, #cv_leave {
+  min-height: var(--btn);
+  height: auto;
+  border-radius: var(--radius);
+  font-size: var(--fs-section);
+  font-weight: 700;
+  margin-top: var(--sp-2);
+}
+#cv_house .ghost, #sag .alt, #rmv .rm-btn.ghost {
+  min-height: var(--btn-sm);
+  background: #fff;
+  color: #0A2748;
+  border: 1px solid #e7e5e4;
+}
+#cv_outs { gap: var(--sp-2); }
+#cv_outs button {
+  min-height: 56px;
+  height: 56px;
+  font-size: var(--fs-body);
+  border-radius: var(--radius);
+  padding: var(--sp-2);
+}
+#cv_morebtn, #cv_dock #cv_leave { grid-column: auto !important; height: 44px !important; min-height: 44px !important; margin: 0 !important; }
+#cv_moresheet button, #cv_reasonsheet button { min-height: var(--btn); border-radius: var(--radius); font-size: var(--fs-body); }
+#cv_lead h3 { font-size: var(--fs-title); }
+#cv_lead .row button { min-height: var(--btn); border-radius: var(--radius); font-size: var(--fs-section); }
+#cv_intake label, #sag label { font-size: var(--fs-caption); margin: var(--sp-2) 0 var(--sp-1); }
+#cv_intake input, #cv_intake textarea, #sag input, #sag select, #sag textarea, #rmv .rm-search input, #rmv .rm-key, .fv input, .fv select, .fv textarea {
+  min-height: 48px;
+  border-radius: 12px;
+  font-size: 16px;
+}
+#sag { font-size: var(--fs-body); }
+#sag header { min-height: 52px; padding: calc(var(--sp-2) + env(safe-area-inset-top)) var(--sp-3) var(--sp-2); }
+#sag header b { font-size: var(--fs-section); }
+#sag .x { width: 44px; height: 44px; }
+#sag .bd { padding: var(--sp-3) var(--sp-3) calc(var(--nav) + env(safe-area-inset-bottom) + var(--sp-4)); }
+#sag .seg { position: static; top: auto; left: auto; right: auto; z-index: auto; width: auto; margin: 0 0 var(--sp-3); box-shadow: none; }
+#sag .seg button { min-height: var(--btn-sm); white-space: nowrap; font-size: 14px; padding: 0 var(--sp-2); }
+#sag .card { padding: var(--sp-3); margin-bottom: var(--sp-2); border-radius: var(--radius); }
+#sag h2 { margin: 0 0 var(--sp-1); }
+#rmv .rm-toprow b { font-size: var(--fs-section); }
+#rmv .rm-x { width: 44px; height: 44px; }
+#rmv .rm-tabs button, #rmv .rm-modes button { min-height: var(--btn-sm); }
+#rmv h2 { font-size: var(--fs-title); }
+#rmv .rm-body { padding: var(--sp-3) var(--sp-3) var(--sp-4); }
+#rmv .rm-actions { grid-template-columns: 1fr 1fr; align-items: stretch; }
+#rmv .rm-btn { height: var(--btn); min-height: var(--btn); white-space: nowrap; box-sizing: border-box; font-size: 15px; }
+#rmv .rm-card { padding: var(--sp-3); margin-bottom: var(--sp-2); }
+#rmv .rm-actions { gap: var(--sp-2); margin-top: var(--sp-3); }
+#rmv .rm-tile b { font-size: var(--fs-title); }
+#cv_tal { gap: var(--sp-2); }
+#cv_tal div { padding: var(--sp-1) 0; font-size: var(--fs-caption); }
+#cv_tal b { font-size: 18px; }
+#asTitle { font-size: var(--fs-section) !important; }
+.as-chips button { min-height: 36px; }
+.lead-card { padding: var(--sp-3); margin-bottom: var(--sp-2); border-radius: var(--radius); }
+.lead-card .bb { min-height: var(--btn-sm); border-radius: 12px; }
+.ic, .sheet h3 .ic, #rmv .rm-x, #sag .x { width: 44px; height: 44px; flex: 0 0 44px; }
+.mbtn, .seg button, .tbar button { min-height: 44px; }
+.mbtn { padding: 0 14px; font-size: 13px; }
+.chip { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.3; }
+#cv_resume, #cv_undo button, #cv_leave { min-height: 44px !important; }
+#cv_dock #cv_leave { background: #fff; color: #0A2748; border: 1px solid #e7e5e4; box-shadow: none; font-weight: 700; }
+#cvv .go, #cvv .gps, #wxv .go, .sform input { min-height: 48px; height: 48px; }
+#wxv .tmp { font-size: 40px; }
+#wxv .ico { font-size: 40px; }
+#wxv .wt b, .fv .wt b { font-size: var(--fs-section); }
+#sh_more .mtile { min-height: 56px; font-size: var(--fs-body); }
+#sh_more .moregrid { gap: var(--sp-2); }
+.leaflet-popup-content { font-size: var(--fs-caption); line-height: 1.35; margin: 10px 12px; }
+.leaflet-popup-content b { font-size: var(--fs-body); }
+#alertSheet .as-expand { min-height: var(--btn); }
+@media (min-width: 768px) {
+  .sheet { max-width: 640px; }
+  #cv_house { width: min(520px, calc(100% - 32px)); left: var(--sp-3); right: auto; max-height: min(46dvh, 420px); }
+  #sag .bd, #rmv .rm-body, #wxv .bd { max-width: 720px; margin-left: auto; margin-right: auto; }
+}
+@media (max-width: 380px) {
+  #cv_outs button { font-size: 14px; padding: var(--sp-1); }
+  .bnav button { font-size: 10px; }
+  .brand .tl b { font-size: 15px; }
+}

@@ -14,7 +14,7 @@
     '#sag header b{flex:1;font-size:17px}' +
     '#sag .x{border:0;background:#f5f5f4;width:40px;height:40px;border-radius:12px;font-size:22px}' +
     '#sag .bd{flex:1;overflow:auto;padding:12px 12px calc(var(--nav,68px) + env(safe-area-inset-bottom) + 18px)}' +
-    '#sag .seg{display:flex;background:#fff;border:1px solid #e7e5e4;border-radius:14px;padding:4px;margin-bottom:12px}' +
+    '#sag .seg{position:static;top:auto;left:auto;right:auto;z-index:auto;display:flex;width:auto;background:#fff;border:1px solid #e7e5e4;border-radius:14px;padding:4px;margin:0 0 12px;box-shadow:none}' +
     '#sag .seg button{flex:1;min-height:44px;border:0;border-radius:10px;background:transparent;font-weight:700;color:#57534e}' +
     '#sag .seg button.on{background:#0A2748;color:#fff}' +
     '#sag .card{background:#fff;border:1px solid #eee;border-radius:16px;padding:12px;margin:0 0 10px;box-shadow:0 1px 2px rgba(16,24,40,.04)}' +

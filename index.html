@@ -803,7 +803,7 @@ function style(k){var h=cur.houses[k],sel=bub&&bub._k==k;var c=!h?'#64748b':h.an
  return{color:sel?'#0A2748':c,weight:sel?4:2,fillColor:c,fillOpacity:h?0.6:0.18,bubblingMouseEvents:false,className:sel?'cv-pulse':''}}
 function restyle(k){var f=H[k];if(!f)return;f.setStyle(style(k))}
 function ensureMap(){if(map||!window.L)return!!map;map=L.map('cv_map',{zoomControl:false,attributionControl:true,minZoom:4}).setView([33.0151,-96.5389],12);
- L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:20,maxNativeZoom:19,attribution:'&copy; OpenStreetMap'}).addTo(map);L.control.zoom({position:'bottomright'}).addTo(map);
+ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:20,maxNativeZoom:19,attribution:'&copy; OpenStreetMap'}).addTo(map);L.control.zoom({position:'topright'}).addTo(map);
  lay=L.layerGroup().addTo(map);return true}
 function geocode(q){if(!(window.AddrSearch&&AddrSearch.searchAll))return Promise.reject(new Error('search is not ready'));
  return AddrSearch.searchAll(q).then(function(r){if(!r||!r.length)throw new Error('no Texas match for "'+q+'"');
@@ -1392,4 +1392,5 @@ window.addEventListener('load',function(){if(location.hash.indexOf('#measure')!=
 <script src='hail-hypothesis.js'></script>
 <script src='hail-hypothesis-map.js' defer></script>
 <script src='map-boot.js' defer></script>
+<script src='layout-boot.js' defer></script>
 </body></html>
