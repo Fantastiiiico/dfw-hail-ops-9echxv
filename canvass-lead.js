@@ -131,7 +131,6 @@
       top.appendChild(row);
     }
     var leave = $('cv_leave');
-    if (leave && top) { leave.style.position = 'static'; leave.style.width = 'auto'; leave.style.minHeight = '36px'; leave.style.margin = '8px 0 0'; leave.style.boxShadow = 'none'; leave.style.fontSize = '13px'; top.appendChild(leave); }
     var dock = document.createElement('div');
     dock.id = 'cv_dock';
     var outs = K.PRIMARY.map(function (o) {
@@ -142,6 +141,21 @@
     var reasons = K.REASONS.map(function (r) { return '<button type="button" data-why="' + r.id + '">' + esc(r.label) + '</button>'; }).join('');
     dock.innerHTML = '<div id="cv_undo"><b id="cv_undo_t">Saved</b><button type="button" id="cv_undo_btn">Undo</button><button type="button" class="ghost" id="cv_newlead">New lead?</button></div>' +
       '<div id="cv_outs">' + outs + '</div>';
+    if (leave) {
+      leave.style.position = 'static';
+      leave.style.width = 'auto';
+      leave.style.minHeight = '44px';
+      leave.style.height = '44px';
+      leave.style.margin = '0';
+      leave.style.boxShadow = 'none';
+      leave.style.fontSize = '13px';
+      leave.style.padding = '0 8px';
+      leave.style.left = 'auto';
+      leave.style.right = 'auto';
+      leave.style.bottom = 'auto';
+      var outsEl = dock.querySelector('#cv_outs');
+      if (outsEl) outsEl.appendChild(leave);
+    }
     var sheet = document.createElement('div');
     sheet.id = 'cv_moresheet';
     sheet.hidden = true;
@@ -153,6 +167,15 @@
     cv.appendChild(sheet);
     cv.appendChild(why);
     cv.appendChild(dock);
+    function placeDock() {
+      requestAnimationFrame(function () {
+        var h = dock.getBoundingClientRect().height;
+        if (h > 40) document.documentElement.style.setProperty('--cvdock', Math.ceil(h) + 'px');
+      });
+    }
+    placeDock();
+    window.addEventListener('resize', placeDock);
+    if (window.MutationObserver) new MutationObserver(placeDock).observe(cv, { attributes: true, attributeFilter: ['class'] });
     var mapw = $('cv_mapw');
     if (mapw && !$('cv_house')) {
       var house = document.createElement('div');
@@ -205,6 +228,11 @@
   }
   function showHouse(key) {
     install();
+    var dockEl = $('cv_dock');
+    if (dockEl) {
+      var dh = dockEl.getBoundingClientRect().height;
+      if (dh > 40) document.documentElement.style.setProperty('--cvdock', Math.ceil(dh) + 'px');
+    }
     activeKey = key;
     var h = window.CVV && CVV.house(key);
     var box = $('cv_house');
@@ -218,11 +246,11 @@
     var opener = K.opener({ rep: rep(), hail: hail, yearBuilt: ownerCache[key] && ownerCache[key].year });
     var hyp = (window.HailHypothesisMap && HailHypothesisMap.coverText) ? HailHypothesisMap.coverText(h.lat, h.lon) : '';
     box.innerHTML = '<h3>' + esc(h.addr || 'Finding the address…') + '</h3>' +
-      '<button type="button" class="ghost go" id="cv_change">Change address</button>' +
-      '<button type="button" class="go" id="cv_measure">Measure &amp; Ballpark</button>' +
       (h.ans === 'dnk' ? '<div class="tag">Do not knock' + (h.dnkReason ? ' · ' + esc(K.reasonLabel(h.dnkReason)) : '') + '</div>' : '') +
-      '<div style="margin-top:6px">' + hailHtml + '</div>' +
-      '<div>Owner <b id="cv_owner">Checking…</b></div>' +
+      '<div class="facts">' + hailHtml + '</div>' +
+      '<div class="facts">Owner <b id="cv_owner">Checking…</b></div>' +
+      '<div class="acts"><button type="button" class="ghost go" id="cv_change">Change address</button>' +
+      '<button type="button" class="go" id="cv_measure">Measure &amp; Ballpark</button></div>' +
       '<p class="mu" id="cv_hyp">' + esc(hyp) + '</p>' +
       '<details class="opener"><summary>Try this opener</summary><div id="cv_open">' + esc(opener) + '</div></details>' +
       '<button type="button" class="go ghost" id="cv_agree">Service Agreement</button>' +

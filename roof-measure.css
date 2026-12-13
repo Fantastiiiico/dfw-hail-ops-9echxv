@@ -25,7 +25,7 @@
 #rmv .rm-sugg b{display:block;font-weight:650}
 #rmv .rm-sugg small{color:#6b7280}
 #rmv #rm_map{height:240px;border-radius:14px;overflow:hidden;background:#e5e7eb;margin-top:12px}
-#rmv .rm-actions{display:grid;grid-template-columns:1fr 1.4fr;gap:8px;margin-top:12px}
+#rmv .rm-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
 #rmv .rm-btn{min-height:48px;border:0;border-radius:12px;font-weight:800;font-size:15px;cursor:pointer}
 #rmv .rm-btn.ghost{background:#f3f4f6;color:#1c1917}
 #rmv .rm-btn.go{background:#1F7A3A;color:#fff}
