@@ -190,11 +190,11 @@ article.ac{content-visibility:auto;contain-intrinsic-size:auto 220px}
 <div class='sheet-bg' id='sheetbg'></div>
 <div class='sheet' id='sh_set' role='dialog' aria-label='Settings'><div class='grab'></div><h3>Settings<button class='ic' data-close type='button'>&times;</button></h3><h4>Directions open in</h4><p class='sub' style='margin-top:0'>Now: <b id='appnow'></b></p><label class='opt'><input type='radio' name='mapApp' value='apple'><span>Apple Maps</span></label><label class='opt'><input type='radio' name='mapApp' value='google'><span>Google Maps</span></label><label class='opt'><input type='radio' name='mapApp' value='waze'><span>Waze</span></label><label class='opt'><input type='radio' name='mapApp' value='ask'><span>Ask next time</span></label><h4>How far back to show hail</h4><label class='opt'><input type='radio' name='hist' value='365'><span>Last 12 months (default)<small>Counts back from today</small></span></label><label class='opt'><input type='radio' name='hist' value='all'><span>All past storms<small>Older storms show in gray, history only</small></span></label><h4>Time to file (map and search only)</h4><label class='opt'><input type='radio' name='claim' value='1y'><span>1 year (default)<small>Knock lists always use 1 year.</small></span></label><label class='opt'><input type='radio' name='claim' value='d730'><span>2 years<small>Only if the policy allows it. Check the policy.</small></span></label><p class='sub'>Knock lists always stay at 1 year.</p><h4>Instant Roof Measure</h4><p class='sub' style='margin-top:0'>Google Solar API key stays on this device only. It is not saved in the site files.</p><p class='sub' id='solar_key_state'>No key saved. Sample roof is ready.</p><input id='solar_key' type='password' autocomplete='off' spellcheck='false' placeholder='Paste your Google Solar API key' style='width:100%;box-sizing:border-box;height:46px;border:1px solid #e5e7eb;border-radius:12px;padding:0 12px;font-size:16px'><div style='display:flex;gap:8px'><button class='btn measure' type='button' id='solar_save' style='width:auto;flex:1'>Save key</button><button class='btn s' type='button' id='solar_clear' style='width:auto;flex:1'>Remove key</button></div></div>
 <div class='sheet' id='sh_maps' role='dialog' aria-label='Choose maps app'><div class='grab'></div><h3>Open directions in&hellip;<button class='ic' data-close type='button'>&times;</button></h3><button class='btn' data-app='apple' type='button'>Apple Maps</button><button class='btn' data-app='google' type='button'>Google Maps</button><button class='btn' data-app='waze' type='button'>Waze</button><p class='sub'>Saved on this phone. Change it any time in Settings (&#9881;).</p></div>
-<div class='sheet' id='sh_layers' role='dialog' aria-label='Map layers'><div class='grab'></div><h3>Map layers<button class='ic' data-close type='button'>&times;</button></h3><label class='opt'><input type='checkbox' data-l='sw'><span>Hail areas<small>Where radar saw 1&quot;+ hail, colored by days left</small></span></label><label class='opt'><input type='checkbox' data-l='ar'><span>Knock areas<small>Outlines of the best areas</small></span></label><label class='opt'><input type='checkbox' data-l='nums'><span>Knock area numbers<small>Navy numbered circles on the map</small></span></label><label class='opt'><input type='checkbox' id='layer_icons'><span>Map icons<small>Storm symbols. Off when the map first opens.</small></span></label><label class='opt'><input type='checkbox' data-l='radar'><span>Live rain radar<small>Last 2 hours, animated</small></span></label><label class='opt'><input type='checkbox' data-l='warn'><span>Storm warnings<small>Live weather service warnings and watches</small></span></label><label class='opt'><input type='checkbox' data-l='spc'><span>Today's storm risk<small>Chance of severe storms today</small></span></label><label class='opt'><input type='checkbox' data-l='mesh'><span>Hail size by day<small>Radar hail sizes, one storm day at a time</small></span></label><p class='sub'>Radar sizes are estimates, so they show as possible hail.</p></div>
+<div class='sheet' id='sh_layers' role='dialog' aria-label='Map layers'><div class='grab'></div><h3>Map layers<button class='ic' data-close type='button'>&times;</button></h3><label class='opt'><input type='checkbox' data-l='sw'><span>Hail areas<small>Where radar saw 1&quot;+ hail, colored by days left</small></span></label><label class='opt'><input type='checkbox' data-l='ar'><span>Knock areas<small>Outlines of the best areas</small></span></label><label class='opt'><input type='checkbox' data-l='nums'><span>Knock area numbers<small>Navy numbered circles on the map</small></span></label><label class='opt'><input type='checkbox' id='layer_icons'><span>Map icons<small>Storm symbols. Off when the map first opens.</small></span></label><label class='opt'><input type='checkbox' data-l='radar'><span>Live rain radar<small>Last 2 hours, animated</small></span></label><label class='opt'><input type='checkbox' data-l='warn'><span>Storm warnings<small>Live weather service warnings and watches</small></span></label><label class='opt'><input type='checkbox' data-l='spc'><span>Today's storm risk<small>Chance of severe storms today</small></span></label><label class='opt'><input type='checkbox' data-l='hyp'><span>Hail hypothesis<small>Estimated path from confirmed reports. Not damage at a roof.</small></span></label><label class='opt'><input type='checkbox' data-l='mesh'><span>Hail size by day<small>Radar hail sizes, one storm day at a time</small></span></label><p class='sub'>Radar sizes are estimates, so they show as possible hail.</p></div>
 <div class='sheet info' id='sh_info' role='dialog' aria-label='About this map'><div class='grab'></div><h3>About this map<button class='ic' data-close type='button'>&times;</button></h3><p><b>Sales status:</b> knocking Rockwall / Dallas (Waterstone Estates) for the Mon Apr 27, 2026 storm. <span id='kn_left'></span> in the 1-year window.</p><ul><li><b>Mon Apr 27, 2026 Rockwall / Dallas (Waterstone Estates)</b>: knocking now. This is knock area #13.</li><li><b>Fri Sep 11, 2026 Arlington / Mansfield</b> (#1 in the list)</li><li><b>Mon Sep 21, 2026 Keller</b>: not a knock area. Not cleared for sales.</li><li><b>Sun Sep 27, 2026 Willow Park</b>: not a knock area. Not cleared for sales.</li></ul><p class='fine'>This shows where hail fell, not roof damage. Distances are straight-line from Wylie.</p><button type='button' class='src-link' data-sources>Sources</button></div>
 <div class='sheet info' id='sh_hinfo' role='dialog' aria-label='What this means'><div class='grab'></div><h3>What this means<button class='ic' data-close type='button'>&times;</button></h3><p><b>&#10003; Confirmed</b> = at least two separate hail reports nearby.</p><p><b>Possible</b> = a radar estimate or a single report. That can be radar only, one report nearby, or the closest report 3 to 5 miles away.</p><p>Days left count 1 year from the storm date. Knock lists stay inside that year. Older storms are history only.</p><button type='button' class='src-link' data-sources>Sources</button></div>
 <div class='sheet' id='sh_more' role='dialog' aria-label='More'><div class='grab'></div><h3>More<button class='ic' data-close type='button'>&times;</button></h3><div class='moregrid'><button class='mtile' type='button' data-more='hm'><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M8 6h12M8 12h12M8 18h12'/><path d='M4 6h.01M4 12h.01M4 18h.01'/></svg>Home history</button><button class='mtile' type='button' data-more='terr'><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M12 21s7-6.1 7-11a7 7 0 1 0-14 0c0 4.9 7 11 7 11z'/><circle cx='12' cy='10' r='2.1'/></svg>Territory</button><button class='mtile' type='button' data-more='sum'><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><rect x='6' y='3.5' width='12' height='17' rx='2'/><path d='M9 3.5h6V6H9zM8.5 11h7M8.5 15h5'/></svg>My Day / Leads</button><button class='mtile' type='button' data-more='lists'><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.75' stroke-linecap='round' aria-hidden='true'><path d='M9 7h11M9 12h11M9 17h11'/><circle cx='5' cy='7' r='1.15' fill='currentColor' stroke='none'/><circle cx='5' cy='12' r='1.15' fill='currentColor' stroke='none'/><circle cx='5' cy='17' r='1.15' fill='currentColor' stroke='none'/></svg>Lists</button><button class='mtile' type='button' data-more='pitch'><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M3 18h18'/><path d='M5 18 L12 8 L19 18'/></svg>Pitch gauge</button><button class='mtile set' type='button' data-more='set'><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.75' stroke-linecap='round' aria-hidden='true'><circle cx='12' cy='12' r='3'/><path d='M12 3.5v2.2M12 18.3V21M3.5 12h2.2M18.3 12H21M5.8 5.8l1.6 1.6M16.6 16.6l1.6 1.6M18.2 5.8l-1.6 1.6M7.4 16.6l-1.6 1.6'/></svg>Settings</button></div></div>
-<nav class='bnav'><button type='button' data-go='map' class='on'><span>&#128506;</span>Map</button><button type='button' data-go='measure' id='nav_measure'><span>&#128207;</span>Measure</button><button type='button' data-go='wx' id='nav_wx'><span>&#9928;</span>Weather</button><button type='button' data-go='scan' id='nav_scan'><span>&#128247;</span>Roof Scan</button><button type='button' data-go='canv' id='nav_canv'><span>&#128682;</span>Canvass</button><button type='button' data-sh='sh_more' id='nav_more'><span>&#8943;</span>More</button><button type='button' data-go='lists' id='nav_lists' hidden><span>&#9776;</span>Lists</button><button type='button' data-go='pitch' id='nav_pitch' hidden><span>&#128208;</span>Pitch</button><button type='button' data-sh='sh_set' id='nav_set' hidden><span>&#9881;</span>Settings</button></nav>
+<nav class='bnav'><button type='button' data-go='map' class='on'><span>&#128506;</span>Map</button><button type='button' data-go='measure' id='nav_measure'><span>&#128207;</span>Measure</button><button type='button' data-go='wx' id='nav_wx'><span>&#9928;</span>Weather</button><button type='button' data-go='canv' id='nav_canv'><span>&#128682;</span>Canvass</button><button type='button' data-sh='sh_more' id='nav_more'><span>&#8943;</span>More</button><button type='button' data-go='lists' id='nav_lists' hidden><span>&#9776;</span>Lists</button><button type='button' data-go='pitch' id='nav_pitch' hidden><span>&#128208;</span>Pitch</button><button type='button' data-sh='sh_set' id='nav_set' hidden><span>&#9881;</span>Settings</button></nav>
 <script>/* ---------- Address search + "use my location" (added 2026-10-01) ----------
    Shared by the phone canvass map (/) and the dashboard (/dashboard/); inlined at build time.
    2026-10-07i: phone map suggestions + Enter now use the Esri World Geocoder first (rooftop PointAddress, forStorage=false, not stored),
@@ -721,167 +721,18 @@ document.getElementById('wxv_x').onclick=close;
 window.WXV={open:open,close:close,search:search};
 })();
 </script>
-<script>/* 2026-11-02 Roof Scan view: rear camera + general object detection (COCO-SSD, in-browser) + tap-to-tag roof parts +
-   calibrated line / area measuring. Photos stay on this phone (localStorage only, never uploaded).
-   Every number is an ESTIMATE from a photo: field-verify; not a substitute for a measurement report. */
+<script>/* Shared full-screen sheet styles used by Weather, Canvass, and My Day. */
 (function(){
-var CSS='#rsv{position:fixed;inset:0;z-index:1500;background:var(--bg);overflow-y:auto;display:none;padding:0 0 calc(var(--nav) + env(safe-area-inset-bottom) + 16px)}#rsv.on{display:block}'+
-'.fv .wh{position:sticky;top:0;z-index:5;background:rgba(255,255,255,.96);backdrop-filter:blur(8px);border-bottom:1px solid var(--ln);padding:calc(8px + env(safe-area-inset-top)) 12px 10px}'+
+var css=document.createElement('style');
+css.textContent='.fv .wh{position:sticky;top:0;z-index:5;background:rgba(255,255,255,.96);backdrop-filter:blur(8px);border-bottom:1px solid var(--ln);padding:calc(8px + env(safe-area-inset-top)) 12px 10px}'+
 '.fv .wt{display:flex;align-items:center;gap:8px}.fv .wt b{flex:1;font-size:19px}.fv .bd{padding:12px}'+
 '.fv .cd{background:var(--card);border:1px solid var(--ln);border-radius:var(--r);padding:12px;margin-bottom:12px}.fv .mu{color:var(--mu);font-size:13px}'+
-'.fv .est{background:#fff7ed;border:1px solid #f59e0b;color:#92400e;border-radius:10px;padding:8px 10px;font-size:12.5px;font-weight:700;margin:8px 0}'+
 '.fv .bb{min-height:48px;border:0;border-radius:12px;padding:0 16px;font-size:16px;font-weight:700;background:var(--ac);color:#fff;cursor:pointer}'+
-'.fv .bb.alt{background:#fff;color:var(--ac);border:2px solid var(--ac)}.fv .bb.gold{background:var(--gold);color:#fff}.fv .bb.red{background:#dc2626}.fv .bb.grn{background:#16a34a}.fv .bb:disabled{opacity:.45}'+
+'.fv .bb.alt{background:#fff;color:var(--ac);border:2px solid var(--ac)}.fv .bb:disabled{opacity:.45}'+
 '.fv .row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.fv .row>*{flex:1 1 auto}'+
-'.fv input,.fv select,.fv textarea{width:100%;box-sizing:border-box;min-height:46px;border:1px solid var(--ln);background:#f8fafc;border-radius:12px;padding:8px 12px;font-size:16px;font-family:inherit}'+
-'#rs_stage{position:relative;background:#000;border-radius:var(--r);overflow:hidden;touch-action:none}#rs_stage video,#rs_stage canvas{display:block;width:100%;height:auto}'+
-'#rs_ov{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}'+
-'#rs_shut{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);width:74px;height:74px;border-radius:50%;border:5px solid #fff;background:rgba(255,255,255,.35);cursor:pointer}'+
-'#rs_shut:active{transform:translateX(-50%) scale(.92)}#rs_det{position:absolute;left:8px;top:8px;right:8px;color:#fff;font-size:12px;font-weight:700;text-shadow:0 1px 2px #000}'+
-'.fv .tools{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0}.fv .tools button{min-height:54px;border:2px solid var(--ln);background:#fff;border-radius:12px;font-weight:700;font-size:13px;color:var(--tx)}'+
-'.fv .tools button span{display:block;font-size:20px}.fv .tools button.on{border-color:var(--gold);background:var(--cream)}'+
-'.fv .chips2{display:flex;flex-wrap:wrap;gap:6px}.fv .chips2 button{min-height:42px;padding:0 12px;border-radius:999px;border:2px solid var(--ln);background:#fff;font-weight:700;font-size:14px}'+
-'.fv .chips2 button.on{background:var(--ac);color:#fff;border-color:var(--ac)}.fv .chips2 button i{font-style:normal;font-size:11px;opacity:.75;margin-left:4px}'+
-'.fv table{width:100%;border-collapse:collapse;font-size:14px}.fv td,.fv th{padding:6px 4px;border-bottom:1px solid var(--ln);text-align:left}.fv .big{font-size:26px;font-weight:800}'+
-'.fv .scan{display:flex;gap:10px;align-items:center}.fv .scan img{width:72px;height:54px;object-fit:cover;border-radius:8px;flex:0 0 auto}.fv .scan div{flex:1;min-width:0}'+
-'.fv .hint{background:var(--cream);border-left:4px solid var(--gold);padding:8px 10px;border-radius:8px;font-weight:600;font-size:14px;margin:8px 0}';
-var st=document.createElement('style');st.textContent=CSS;document.head.appendChild(st);
-var EST='ESTIMATE, field-verify; not a substitute for a measurement report';
-var TAGS=['Ridge','Hip','Valley','Eave','Rake','Field/plane','Chimney','Pipe jack','Vent','Fascia','Soffit','Siding','Gutter'];
-var TC={'Ridge':'#ef4444','Hip':'#f97316','Valley':'#3b82f6','Eave':'#22c55e','Rake':'#a855f7','Field/plane':'#eab308','Chimney':'#b45309','Pipe jack':'#06b6d4','Vent':'#64748b','Fascia':'#ec4899','Soffit':'#14b8a6','Siding':'#84cc16','Gutter':'#6366f1'};
-var REFS=[['3 ft ruler / level',36],['8 in siding course',8],['Shingle exposure 5 5/8 in',5.625],['4 ft level',48],['6 ft step ladder',72]];
-var v=document.createElement('div');v.id='rsv';v.className='fv';v.setAttribute('role','dialog');v.setAttribute('aria-label','Roof Scan');
-v.innerHTML='<div class="wh"><div class="wt"><b>&#128247; Roof Scan</b><button class="ic" type="button" id="rs_x" aria-label="Close">&times;</button></div></div><div class="bd">'+
-'<div class="est">&#9888; All numbers here are an '+EST+'.</div>'+
-'<div id="rs_cam"><div id="rs_stage"><video id="rs_vid" playsinline muted autoplay></video><canvas id="rs_ov"></canvas><div id="rs_det"></div><button id="rs_shut" type="button" aria-label="Take photo" hidden></button></div>'+
-'<div class="row"><button class="bb" id="rs_start" type="button">&#128247; Start camera</button><label class="bb alt" style="display:flex;align-items:center;justify-content:center">&#128444; Use a photo<input id="rs_file" type="file" accept="image/*" capture="environment" hidden></label></div>'+
-'<p class="mu" id="rs_camnote">Point the rear camera at the house and tap the big white button. The auto-detector (COCO-SSD) only knows about 80 everyday objects (people, cars, trucks, dogs, potted plants&hellip;). It does not know houses or roof parts, so you tag those yourself on the photo.</p></div>'+
-'<div id="rs_edit" hidden><div id="rs_stage2" style="position:relative;touch-action:none;border-radius:var(--r);overflow:hidden;background:#000"><canvas id="rs_cv" style="display:block;width:100%;height:auto"></canvas></div>'+
-'<div class="hint" id="rs_hint"></div>'+
-'<div class="tools"><button type="button" data-t="tag" class="on"><span>&#127991;</span>Tag</button><button type="button" data-t="cal"><span>&#128207;</span>Calibrate</button><button type="button" data-t="line"><span>&#8596;</span>Line</button><button type="button" data-t="area"><span>&#11040;</span>Area</button></div>'+
-'<div id="rs_tagp"><div class="chips2" id="rs_chips"></div></div>'+
-'<div id="rs_calp" hidden><div class="row"><select id="rs_ref"></select></div><div class="row" id="rs_custw" hidden><input id="rs_cust" type="number" inputmode="decimal" placeholder="Known length in inches" min="0.1" step="0.01"></div><p class="mu">Tap both ends of the reference in the photo. It should sit on the same surface you measure, square to the camera.</p></div>'+
-'<div id="rs_areap" hidden><div class="row"><button class="bb gold" type="button" id="rs_close">Close shape</button></div></div>'+
-'<div class="row"><button class="bb alt" type="button" id="rs_undo">&#8630; Undo</button><button class="bb alt" type="button" id="rs_retake">&#128247; Retake</button></div>'+
-'<div class="cd" id="rs_sum"></div>'+
-'<div class="cd"><b>Save this scan</b><div class="row"><input id="rs_addr" placeholder="Address (e.g. 123 Main St, Wylie TX)" autocomplete="off"></div><div class="row"><textarea id="rs_note" maxlength="250" rows="2" placeholder="Note (optional)"></textarea></div>'+
-'<div class="row"><button class="bb grn" type="button" id="rs_save">&#128190; Save scan</button></div><p class="mu">Saved on this phone only. Photos are never uploaded.</p></div></div>'+
-'<div class="cd"><div class="wt"><b style="font-size:17px">Saved scans</b></div><div id="rs_list"></div><div class="row"><button class="bb alt" type="button" id="rs_json">Export JSON</button><button class="bb alt" type="button" id="rs_csv">Export CSV</button></div></div></div>';
-document.body.appendChild(v);
-function $(i){return document.getElementById(i)}
-function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
-var KEY='rsv_scans',stream=null,model=null,detOn=false,img=null,W=0,H=0;
-var S={mode:'tag',tag:'Ridge',tags:[],lines:[],areas:[],cal:null,pend:[],pitch:6,waste:10,applyPitch:false};
-$('rs_ref').innerHTML=REFS.map(function(r,i){return '<option value="'+i+'">'+esc(r[0])+'</option>'}).join('')+'<option value="c">Custom length&hellip;</option>';
-$('rs_ref').onchange=function(){$('rs_custw').hidden=this.value!='c';if(S.cal)setCal(S.cal.a,S.cal.b)};
-$('rs_cust').oninput=function(){if(S.cal)setCal(S.cal.a,S.cal.b)};
-function refIn(){var r=$('rs_ref').value;return r=='c'?parseFloat($('rs_cust').value):REFS[+r][1]}
-function chips(){var c={};S.tags.forEach(function(t){c[t.l]=(c[t.l]||0)+1});
- $('rs_chips').innerHTML=TAGS.map(function(t){return '<button type="button" data-g="'+esc(t)+'" class="'+(S.tag==t?'on':'')+'" style="border-color:'+TC[t]+'">'+esc(t)+(c[t]?'<i>&times;'+c[t]+'</i>':'')+'</button>'}).join('');
- $('rs_chips').querySelectorAll('button').forEach(function(b){b.onclick=function(){S.tag=b.dataset.g;chips();hint()}})}
-function hint(){var h={tag:'Tap the photo where you see a <b>'+esc(S.tag)+'</b>. Drag to box an area. Pick another label above any time.',
- cal:S.pend.length?'Now tap the <b>other end</b> of the reference.':'Tap <b>one end</b> of the known reference (ruler, siding course, shingle exposure).',
- line:S.cal?(S.pend.length?'Tap the <b>end point</b>.':'Tap the <b>start point</b> of the line (ridge, eave, rake...).'):'<b>Calibrate first</b> so lines read in feet. You can still draw; it will show pixels.',
- area:(S.cal?'':'<b>Calibrate first</b> for square feet. ')+'Tap each <b>corner</b> of the roof plane, then tap <b>Close shape</b>. ('+S.pend.length+' corners)'};$('rs_hint').innerHTML=h[S.mode]}
-v.querySelectorAll('.tools button').forEach(function(b){b.onclick=function(){S.mode=b.dataset.t;S.pend=[];v.querySelectorAll('.tools button').forEach(function(x){x.classList.toggle('on',x===b)});
- $('rs_tagp').hidden=S.mode!='tag';$('rs_calp').hidden=S.mode!='cal';$('rs_areap').hidden=S.mode!='area';hint();draw()}});
-function d(a,b){return Math.hypot(a[0]-b[0],a[1]-b[1])}
-function ftin(ft){if(ft==null||!isFinite(ft))return '';var t=Math.round(ft*12),f=Math.floor(t/12),i=t%12;return f+' ft '+i+' in'}
-function pxFt(){return S.cal?S.cal.ppf:null}
-function lenFt(a,b){var p=pxFt();return p?d(a,b)/p:null}
-function polyPx(P){var s=0;for(var i=0;i<P.length;i++){var j=(i+1)%P.length;s+=P[i][0]*P[j][1]-P[j][0]*P[i][1]}return Math.abs(s)/2}
-function areaFt(P){var p=pxFt();return p?polyPx(P)/(p*p):null}
-function pf(){return Math.sqrt(1+Math.pow(S.pitch/12,2))}
-function setCal(a,b){var inch=refIn();if(!(inch>0)){S.cal={a:a,b:b,ppf:null};return}S.cal={a:a,b:b,inch:inch,ppf:d(a,b)/(inch/12)};}
-function draw(){if(!img)return;var c=$('rs_cv'),x=c.getContext('2d');x.drawImage(img,0,0,W,H);var lw=Math.max(2,W/220),fs=Math.max(13,W/32);x.lineWidth=lw;x.font='bold '+fs+'px system-ui,sans-serif';
- function lab(t,px,py,col){x.fillStyle='rgba(0,0,0,.65)';var w=x.measureText(t).width+10;x.fillRect(px-w/2,py-fs-4,w,fs+8);x.fillStyle=col||'#fff';x.textAlign='center';x.fillText(t,px,py)}
- function dot(p,col){x.fillStyle=col;x.beginPath();x.arc(p[0],p[1],lw*3,0,7);x.fill();x.strokeStyle='#fff';x.lineWidth=lw/1.5;x.stroke();x.lineWidth=lw}
- S.areas.forEach(function(a,i){x.fillStyle='rgba(234,179,8,.28)';x.strokeStyle='#eab308';x.beginPath();a.p.forEach(function(p,k){k?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1])});x.closePath();x.fill();x.stroke();
-  var cx=0,cy=0;a.p.forEach(function(p){cx+=p[0];cy+=p[1]});var A=areaFt(a.p);lab('A'+(i+1)+(A!=null?' '+Math.round(A*(S.applyPitch?pf():1))+' sq ft':''),cx/a.p.length,cy/a.p.length,'#fde047')});
- S.lines.forEach(function(l,i){x.strokeStyle='#38bdf8';x.beginPath();x.moveTo(l.a[0],l.a[1]);x.lineTo(l.b[0],l.b[1]);x.stroke();dot(l.a,'#38bdf8');dot(l.b,'#38bdf8');var L=lenFt(l.a,l.b);
-  lab('L'+(i+1)+' '+(L!=null?ftin(L):Math.round(d(l.a,l.b))+' px'),(l.a[0]+l.b[0])/2,(l.a[1]+l.b[1])/2-6,'#7dd3fc')});
- if(S.cal){x.setLineDash([lw*3,lw*2]);x.strokeStyle='#f0abfc';x.beginPath();x.moveTo(S.cal.a[0],S.cal.a[1]);x.lineTo(S.cal.b[0],S.cal.b[1]);x.stroke();x.setLineDash([]);dot(S.cal.a,'#e879f9');dot(S.cal.b,'#e879f9');
-  lab('REF '+(S.cal.inch?S.cal.inch+' in':'set length'),(S.cal.a[0]+S.cal.b[0])/2,(S.cal.a[1]+S.cal.b[1])/2-6,'#f5d0fe')}
- S.tags.forEach(function(t,i){var col=TC[t.l];if(t.b){x.strokeStyle=col;x.strokeRect(t.b[0],t.b[1],t.b[2],t.b[3]);lab(t.l,t.b[0]+t.b[2]/2,t.b[1]-4,col)}else{dot(t.p,col);lab(t.l,t.p[0],t.p[1]-lw*4,col)}});
- S.pend.forEach(function(p,k){dot(p,'#fff');if(k&&S.mode=='area'){x.strokeStyle='#fff';x.beginPath();x.moveTo(S.pend[k-1][0],S.pend[k-1][1]);x.lineTo(p[0],p[1]);x.stroke()}});
- summary()}
-function summary(){var c={};S.tags.forEach(function(t){c[t.l]=(c[t.l]||0)+1});var tot=0,h='<b>Counts &amp; measurements</b><div class="est">'+EST+'.</div>';
- h+='<table><tr><th>Tag</th><th>Count</th></tr>'+(Object.keys(c).length?Object.keys(c).map(function(k){return '<tr><td><span style="color:'+TC[k]+'">&#9679;</span> '+esc(k)+'</td><td>'+c[k]+'</td></tr>'}).join(''):'<tr><td colspan=2 class="mu">No tags yet</td></tr>')+'</table>';
- h+='<p class="mu" style="margin:8px 0 2px">Calibration: '+(S.cal&&S.cal.ppf?esc(S.cal.inch+' in reference = '+Math.round(d(S.cal.a,S.cal.b))+' px ('+S.cal.ppf.toFixed(1)+' px/ft)'):'not set')+'</p>';
- if(S.lines.length)h+='<table><tr><th>Line</th><th>Length</th></tr>'+S.lines.map(function(l,i){var L=lenFt(l.a,l.b);return '<tr><td>L'+(i+1)+'</td><td>'+(L!=null?ftin(L)+' <span class="mu">('+L.toFixed(2)+' ft)</span>':Math.round(d(l.a,l.b))+' px')+'</td></tr>'}).join('')+'</table>';
- h+='<div class="row"><label style="flex:1">Pitch<select id="rs_pitch">'+[0,2,3,4,5,6,7,8,9,10,11,12,14,16,18].map(function(p){return '<option value="'+p+'"'+(p==S.pitch?' selected':'')+'>'+p+'/12</option>'}).join('')+'</select></label>'+
-  '<label style="flex:1">Waste<select id="rs_waste">'+[0,5,10,12,15,17,20].map(function(p){return '<option value="'+p+'"'+(p==S.waste?' selected':'')+'>'+p+'%</option>'}).join('')+'</select></label></div>'+
-  '<label style="display:flex;gap:8px;align-items:center;font-size:14px"><input type="checkbox" id="rs_ap" style="width:24px;min-height:24px"'+(S.applyPitch?' checked':'')+'> Area was traced on a top-down (plan) view: multiply by pitch factor '+pf().toFixed(3)+'</label>';
- if(S.areas.length){h+='<table><tr><th>Plane</th><th>Sq ft</th></tr>'+S.areas.map(function(a,i){var A=areaFt(a.p);if(A!=null)tot+=A*(S.applyPitch?pf():1);return '<tr><td>A'+(i+1)+'</td><td>'+(A!=null?Math.round(A*(S.applyPitch?pf():1)):'calibrate first')+'</td></tr>'}).join('')+'</table>'}
- var sq=tot*(1+S.waste/100)/100;
- h+='<div class="row" style="align-items:flex-end"><div><div class="mu">Total area</div><div class="big" id="rs_tot">'+Math.round(tot)+' sq ft</div></div><div><div class="mu">Squares incl. '+S.waste+'% waste</div><div class="big" id="rs_sq">'+sq.toFixed(2)+'</div></div></div>'+
-  '<p class="mu">Squares = area &times; (1 + waste) &divide; 100 sq ft. A photo is a flat projection: lengths away from the reference surface or at an angle to the camera will be off. '+EST+'.</p>';
- $('rs_sum').innerHTML=h;S.tot=tot;S.sq=sq;
- $('rs_pitch').onchange=function(){S.pitch=+this.value;draw()};$('rs_waste').onchange=function(){S.waste=+this.value;draw()};$('rs_ap').onchange=function(){S.applyPitch=this.checked;draw()}}
-// pointer on frozen frame
-var down=null;function pt(e){var r=$('rs_cv').getBoundingClientRect();return[(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height]}
-$('rs_cv').addEventListener('pointerdown',function(e){e.preventDefault();down=pt(e)});
-$('rs_cv').addEventListener('pointerup',function(e){if(!down)return;var p=pt(e),a=down;down=null;tap(a,p)});
-function tap(a,p){var big=d(a,p)>W/30;
- if(S.mode=='tag'){S.tags.push(big?{l:S.tag,b:[Math.min(a[0],p[0]),Math.min(a[1],p[1]),Math.abs(p[0]-a[0]),Math.abs(p[1]-a[1])]}:{l:S.tag,p:p});chips();if(navigator.vibrate)navigator.vibrate(15)}
- else if(S.mode=='cal'){S.pend.push(p);if(S.pend.length==2){setCal(S.pend[0],S.pend[1]);S.pend=[]}}
- else if(S.mode=='line'){S.pend.push(p);if(S.pend.length==2){S.lines.push({a:S.pend[0],b:S.pend[1]});S.pend=[]}}
- else if(S.mode=='area'){if(S.pend.length>=3&&d(p,S.pend[0])<W/25)return closeA();S.pend.push(p)}
- hint();draw()}
-function closeA(){if(S.pend.length<3){alert('Tap at least 3 corners first.');return}S.areas.push({p:S.pend});S.pend=[];hint();draw()}
-$('rs_close').onclick=closeA;
-$('rs_undo').onclick=function(){if(S.pend.length)S.pend.pop();else if(S.mode=='tag')S.tags.pop();else if(S.mode=='line')S.lines.pop();else if(S.mode=='area')S.areas.pop();else if(S.mode=='cal')S.cal=null;chips();hint();draw()};
-// camera + detection
-function camMsg(m){$('rs_camnote').innerHTML=m}
-function startCam(){if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){camMsg('&#9888; This browser cannot open the camera here. Use &ldquo;Use a photo&rdquo; instead.');return}
- navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:960}},audio:false}).then(function(s){stream=s;var vd=$('rs_vid');vd.srcObject=s;vd.play();$('rs_shut').hidden=false;$('rs_start').textContent='Camera on';$('rs_start').disabled=true;loadModel()})
- .catch(function(e){camMsg('&#9888; Camera blocked or unavailable ('+esc(e.name||e.message)+'). Allow camera access in browser settings, or use &ldquo;Use a photo&rdquo;.')})}
-function stopCam(){detOn=false;if(stream){stream.getTracks().forEach(function(t){t.stop()});stream=null}$('rs_shut').hidden=true;$('rs_start').disabled=false;$('rs_start').innerHTML='&#128247; Start camera';$('rs_det').textContent=''}
-function addS(u){return new Promise(function(ok,no){var s=document.createElement('script');s.src=u;s.crossOrigin='anonymous';s.onload=ok;s.onerror=function(){no(new Error('could not load '+u))};document.head.appendChild(s)})}
-function loadModel(){if(model){detOn=true;loop();return}$('rs_det').textContent='Loading object detector…';
- (window.cocoSsd?Promise.resolve():addS('https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js').then(function(){return addS('https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js')}))
- .then(function(){return cocoSsd.load({base:'lite_mobilenet_v2'})}).then(function(m){model=m;detOn=true;$('rs_det').textContent='Detector on (everyday objects only)';loop()})
- .catch(function(e){$('rs_det').textContent='Detector unavailable ('+(e.message||e)+'). Camera + tagging still work.'})}
-function loop(){if(!detOn||!stream||!model)return;var vd=$('rs_vid');if(vd.readyState<2){setTimeout(loop,300);return}
- model.detect(vd,8,0.45).then(function(r){var o=$('rs_ov'),x=o.getContext('2d');o.width=vd.videoWidth;o.height=vd.videoHeight;x.clearRect(0,0,o.width,o.height);var fz=Math.max(16,Math.round(o.width/32));x.lineWidth=Math.max(3,fz/6);x.font='bold '+fz+'px system-ui';
-  r.forEach(function(b){var q=b.bbox;x.strokeStyle='#22d3ee';x.strokeRect(q[0],q[1],q[2],q[3]);x.fillStyle='rgba(0,0,0,.6)';var t=b.class+' '+Math.round(b.score*100)+'%';x.fillRect(q[0],q[1]-fz-6,x.measureText(t).width+8,fz+6);x.fillStyle='#fff';x.fillText(t,q[0]+4,q[1]-5)});
-  $('rs_det').textContent=r.length?'Seen: '+r.map(function(b){return b.class}).join(', '):'Detector on: no everyday objects seen (it cannot see roof parts; tag them after the photo)';
-  setTimeout(loop,450)}).catch(function(){setTimeout(loop,1000)})}
-function freeze(src,w,h){W=w;H=h;var c=$('rs_cv');c.width=W;c.height=H;img=src;S.tags=[];S.lines=[];S.areas=[];S.pend=[];S.cal=null;
- $('rs_cam').hidden=true;$('rs_edit').hidden=false;chips();hint();draw();$('rs_edit').scrollIntoView({behavior:'smooth'})}
-$('rs_shut').onclick=function(){var vd=$('rs_vid');if(!vd.videoWidth)return;var c=document.createElement('canvas');var sc=Math.min(1,1280/vd.videoWidth);c.width=Math.round(vd.videoWidth*sc);c.height=Math.round(vd.videoHeight*sc);
- c.getContext('2d').drawImage(vd,0,0,c.width,c.height);stopCam();freeze(c,c.width,c.height)};
-$('rs_file').onchange=function(){var f=this.files[0];if(!f)return;var im=new Image();im.onload=function(){var sc=Math.min(1,1280/im.width),c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(im.src);stopCam();freeze(c,c.width,c.height)};im.src=URL.createObjectURL(f);this.value=''};
-$('rs_start').onclick=startCam;
-$('rs_retake').onclick=function(){if(S.tags.length+S.lines.length+S.areas.length&&!confirm('Discard this photo and its tags?'))return;img=null;$('rs_edit').hidden=true;$('rs_cam').hidden=false;startCam()};
-// storage
-function all(){try{return JSON.parse(localStorage.getItem(KEY))||[]}catch(e){return[]}}
-function thumb(){var c=document.createElement('canvas'),s=320/W;c.width=320;c.height=Math.round(H*s);var x=c.getContext('2d');x.drawImage($('rs_cv'),0,0,c.width,c.height);return c.toDataURL('image/jpeg',0.7)}
-$('rs_save').onclick=function(){if(!img)return;var c={};S.tags.forEach(function(t){c[t.l]=(c[t.l]||0)+1});
- var rec={id:Date.now(),at:new Date().toISOString(),addr:$('rs_addr').value.trim(),note:$('rs_note').value.trim(),thumb:thumb(),counts:c,
-  cal:S.cal&&S.cal.ppf?{ref_in:S.cal.inch,px_per_ft:+S.cal.ppf.toFixed(3)}:null,
-  lines:S.lines.map(function(l,i){var L=lenFt(l.a,l.b);return{name:'L'+(i+1),ft:L!=null?+L.toFixed(2):null}}),
-  areas:S.areas.map(function(a,i){var A=areaFt(a.p);return{name:'A'+(i+1),sqft:A!=null?+(A*(S.applyPitch?pf():1)).toFixed(1):null}}),
-  pitch:S.pitch+'/12',pitch_applied:S.applyPitch,waste_pct:S.waste,total_sqft:+S.tot.toFixed(1),squares:+S.sq.toFixed(2),label:EST};
- var L=all();L.unshift(rec);try{localStorage.setItem(KEY,JSON.stringify(L))}catch(e){L.pop();alert('Phone storage is full. Export and delete old scans, then save again.');return}
- $('rs_save').textContent='\u2713 Saved';setTimeout(function(){$('rs_save').innerHTML='&#128190; Save scan'},1500);list()};
-function ct(iso){return new Intl.DateTimeFormat('en-US',{timeZone:'America/Chicago',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}).format(new Date(iso))+' CT'}
-function list(){var L=all();$('rs_list').innerHTML=L.length?L.map(function(r){var tags=Object.keys(r.counts).map(function(k){return k+' '+r.counts[k]}).join(', ');
- return '<div class="scan" style="padding:8px 0;border-bottom:1px solid var(--ln)"><img src="'+r.thumb+'" alt=""><div><b>'+esc(r.addr||'(no address)')+'</b><div class="mu">'+esc(ct(r.at))+' &middot; '+r.total_sqft+' sq ft &middot; '+r.squares+' sq (est.)</div><div class="mu">'+esc(tags||'no tags')+'</div></div><button class="ic" type="button" data-del="'+r.id+'" aria-label="Delete">&#128465;</button></div>'}).join(''):'<p class="mu">No saved scans yet.</p>';
- $('rs_list').querySelectorAll('[data-del]').forEach(function(b){b.onclick=function(){if(!confirm('Delete this scan?'))return;localStorage.setItem(KEY,JSON.stringify(all().filter(function(r){return r.id!=b.dataset.del})));list()}})}
-function share(name,type,text){var f;try{f=new File([text],name,{type:type})}catch(e){}
- if(f&&navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:name}).catch(function(){});return}
- var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},500)}
-window.FVshare=share;
-function q(s){s=String(s==null?'':s);return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s}
-$('rs_json').onclick=function(){share('roof-scans.json','application/json',JSON.stringify({note:EST,scans:all().map(function(r){var o=Object.assign({},r);delete o.thumb;return o})},null,1))};
-$('rs_csv').onclick=function(){var rows=[['saved_ct','address','note','counts','lines_ft','areas_sqft','pitch','waste_pct','total_sqft','squares','label']];
- all().forEach(function(r){rows.push([ct(r.at),r.addr,r.note,Object.keys(r.counts).map(function(k){return k+':'+r.counts[k]}).join('; '),r.lines.map(function(l){return l.name+'='+l.ft}).join('; '),r.areas.map(function(a){return a.name+'='+a.sqft}).join('; '),r.pitch,r.waste_pct,r.total_sqft,r.squares,EST])});
- share('roof-scans.csv','text/csv',rows.map(function(r){return r.map(q).join(',')}).join('\n'))};
-function open(){v.classList.add('on');document.body.style.overflow='hidden';list();if(!img)startCam()}
-function close(){v.classList.remove('on');document.body.style.overflow='';stopCam()}
-$('rs_x').onclick=function(){close();if(window.FVnav)FVnav('map')};
-window.RSV={open:open,close:close,_S:S,_tap:tap,_freeze:freeze,_ftin:ftin,_setRef:function(i){$('rs_ref').value=i;$('rs_ref').onchange()}};
+'.fv input,.fv select,.fv textarea{width:100%;box-sizing:border-box;min-height:46px;border:1px solid var(--ln);background:#fff;border-radius:12px;padding:8px 12px;font-size:16px;font-family:inherit}'+
+'.fv table{width:100%;border-collapse:collapse;font-size:14px}.fv td,.fv th{padding:6px 4px;border-bottom:1px solid var(--ln);text-align:left}';
+document.head.appendChild(css);
 })();
 </script>
 <script src='knock-lead-logic.js'></script>
@@ -979,7 +830,7 @@ function load(lat,lon,name){if(!ensureMap()){msg('Map is still loading&hellip; t
  // The map now goes where you searched. Houses stay on the open session until Leaving neighborhood.
  if(cur.area&&Object.keys(cur.houses).length&&dist(lat,lon,cur.lat,cur.lon)>800){map.flyTo([lat,lon],13,{duration:1});
   msg('&#9888; Open session is still in <b>'+esc(cur.area)+'</b>. You can look around anywhere in Texas. Tap <b>Leaving neighborhood</b> before knocking this new area.');return}
- if(!cur.area){cur.area=name;cur.lat=lat;cur.lon=lon;persist()}
+ if(!cur.area){cur.area=name;cur.lat=lat;cur.lon=lon;persist()}if(window.CurrentProperty)CurrentProperty.set({lat:lat,lon:lon,address:name||''});
  map.flyTo([lat,lon],18,{duration:1.8,easeLinearity:.2});msg('Loading houses near <b>'+esc(name)+'</b>&hellip;');
  houses(lat,lon,280).then(function(j){SRC=j.src;draw(j.elements||[]);}).catch(function(e){msg('&#9888; Could not load house outlines ('+esc(e.message)+'). Tap any house on the map to drop a pin instead.')})}
 function dist(a,b,c,d){if(c==null)return 0;var R=6371e3,x=(d-b)*Math.PI/180*Math.cos((a+c)/2*Math.PI/180),y=(c-a)*Math.PI/180;return Math.hypot(x,y)*R}
@@ -1003,13 +854,13 @@ function pick(f){
  ripple(f._c);if(!cur.start){cur.start=Date.now()}
  var h=cur.houses[f._k];if(!h){h=cur.houses[f._k]={addr:f._a||'',lat:+f._c[0].toFixed(6),lon:+f._c[1].toFixed(6),ans:null,note:'',t:Date.now()};if(f._pid)h.pid=f._pid;
   if(!h.addr){rev(h.lat,h.lon).then(function(r){h.addr=r.addr||('House at '+h.lat+', '+h.lon);h.city=r.city;persist();if(bub&&bub._k==f._k&&window.CanvassLead)CanvassLead.showHouse(f._k)})}}
- persist();var old=bub&&bub._k;bub={_k:f._k};if(old&&old!=f._k)restyle(old);restyle(f._k);msg('');
+ if(window.CurrentProperty)CurrentProperty.set({lat:h.lat,lon:h.lon,address:h.addr||''});persist();var old=bub&&bub._k;bub={_k:f._k};if(old&&old!=f._k)restyle(old);restyle(f._k);msg('');
  if(window.CanvassLead)CanvassLead.showHouse(f._k);
  else {$('cv_ta').value=h.note||'';cnt();$('cv_na').textContent=h.addr||'';$('cv_note').classList.add('on');
   setTimeout(function(){if(!bub||bub._k!=f._k)return;var pp=L.popup({className:'cvb',closeButton:false,autoClose:false,closeOnClick:false,offset:[0,-6],autoPanPaddingBottomRight:[10,220]}).setLatLng(f._c).setContent(bubHtml(cur.houses[f._k])).openOn(map);pp._k=f._k;bub=pp},350)}}
 function bubHtml(h){return '<div class="ad">'+esc(h.addr||'Finding address…')+'</div>'+propHtml(h.pid)+'<div class="q">Door outcome?</div><div class="oc">'+OC.map(function(o){return '<button type="button" style="background:'+o[2]+'" onclick="CVV._ans(\''+o[0]+'\')">'+o[1]+'</button>'}).join('')+'</div>'}
 function ans(a,reason,gesture){if(!bub)return;var KL=window.KnockLead;if(KL&&!KL.byId(a))return;if(!KL&&!OCL[a])return;
- if(a==='dnk'&&!reason){if(window.CanvassLead){var box=document.getElementById('cv_reasons');if(box)box.classList.add('on')}return}
+ if(a==='dnk'&&!reason){var box=document.getElementById('cv_reasonsheet');if(box){box.hidden=false;box.classList.add('on')}return}
  var k=bub._k,h=cur.houses[k];if(!h)return;
  var note=(h.note||'');if($('cv_note')&&$('cv_note').classList.contains('on')&&$('cv_ta'))note=$('cv_ta').value.slice(0,250).trim();
  var id=cur.id+'-'+k+'-'+Date.now();
@@ -1181,13 +1032,13 @@ function syncSet(){document.querySelectorAll('#sh_set input[type=radio]').forEac
  var a={apple:'Apple Maps',google:'Google Maps',waze:'Waze'};$('appnow').textContent=S.mapApp?a[S.mapApp]:'Ask on first use'}
 document.querySelectorAll('#sh_set input[type=radio]').forEach(function(i){i.onchange=function(){S[i.name]=i.value=='ask'?null:i.value;save();syncSet();applyRange()}});
 syncSet();
-(function(){function paint(){var el=$('solar_key_state');if(!el)return;var on=false;try{on=!!(localStorage.getItem('varro_solar_api_key')||'').trim()}catch(e){}el.textContent=on?'Key saved on this device.':'No key saved. Sample roof is ready.'}
+(function(){function paint(){var el=$('solar_key_state');if(!el)return;var on=false;try{on=!!(localStorage.getItem('varro_solar_api_key')||'').trim()}catch(e){}el.textContent=on?'Key saved on this device only.':'Add a Google Solar key in Settings to ballpark real roofs. The sample roof still works.'}
  window.__paintSolarKey=paint;paint();
  function writeKey(v){try{if(v)localStorage.setItem('varro_solar_api_key',v);else localStorage.removeItem('varro_solar_api_key')}catch(e){}$('solar_key').value='';if(window.__paintSolarKey)window.__paintSolarKey()}
  var sv=$('solar_save');if(sv)sv.onclick=function(){writeKey(($('solar_key').value||'').trim())};
  var ck=$('solar_clear');if(ck)ck.onclick=function(){writeKey('')}})();
 // ---------- map ----------
-var M=null,BASE={},SWL,ARL,PINL,RES,RADAR=null,WARN=null,SPC=null,MGRID=null,ON={sw:true,ar:true,nums:true,radar:false,warn:false,spc:false,mesh:false};
+var M=null,BASE={},SWL,ARL,PINL,RES,RADAR=null,WARN=null,SPC=null,MGRID=null,ON={sw:true,ar:true,nums:true,radar:false,warn:false,spc:false,mesh:false,hyp:false};
 function initMap(){if(!window.L||M)return;
  // No maxBounds and no viscosity: pan and zoom stay free across Texas. The old lock was the geocoder box, not the map.
  window.M=M=L.map('map',{maxZoom:20,minZoom:4,zoomControl:false,tap:true,fadeAnimation:false,markerZoomAnimation:false,preferCanvas:false}).setView(W,10);L.control.zoom({position:'bottomleft'}).addTo(M);
@@ -1244,7 +1095,7 @@ function applyRange(){var nA=0;var gen=++rangeGen;
  legend()}
 // ---------- address lookup ----------
 var LASTQ=null,PENDL=null;
-function lookup(lat,lon,label,prec,interp){LASTQ=[lat,lon,label,prec];var box=$('sres');box.hidden=false;
+function lookup(lat,lon,label,prec,interp){LASTQ=[lat,lon,label,prec];if(window.CurrentProperty)CurrentProperty.set({lat:lat,lon:lon,address:label||''});var box=$('sres');box.hidden=false;
  var head='<div class="rh"><div><h2>'+E(label)+'</h2><div class="meta">'+E(prec=='house'?(interp?'Address (approximate, street estimate)':'Exact address'):prec=='gps'?'Your location':prec=='street'?'Street match':prec=='area'?'City or ZIP':prec=='place'?'Place match':prec=='tap'?'Spot on the map':'Match')+' · ~'+Math.round(hav(W[0],W[1],lat,lon))+' mi from Wylie</div></div></div>';
  box.innerHTML=head+'<p class="meta">Checking hail history&hellip;</p>';
  loadSide('lookup').then(function(){var LK=SIDE.lookup;if(!LK){box.innerHTML=head+'<p class="meta">Hail history did not load. Check your signal and try again.</p>';return}
@@ -1360,6 +1211,7 @@ function meshShow(i){var d=MDAYS[i];if(!d||!M)return;$('ms_t').textContent=md(d)
 $('ms_sl').oninput=function(){meshShow(+this.value)};
 $('ms_prev').onclick=function(){var s=$('ms_sl');if(+s.value>0){s.value=+s.value-1;meshShow(+s.value)}};
 function setLayer(k,on){ON[k]=on;if(!M)return;
+ if(k=='hyp'&&window.HailHypothesisMap)HailHypothesisMap.setOn(on);
  if(k=='sw'||k=='ar'||k=='nums')applyRange();
  if(k=='ar'&&window.StormAlerts&&StormAlerts.refresh)StormAlerts.refresh();
  if(k=='radar'){$('rvbar').classList.toggle('on',on);if(on){if(!RV.frames.length)radarLoad();else RV.layers.forEach(function(l){l.addTo(M)})}else RV.layers.forEach(function(l){M.removeLayer(l)})}
@@ -1370,6 +1222,7 @@ function setLayer(k,on){ON[k]=on;if(!M)return;
 document.querySelectorAll('#sh_layers input[data-l]').forEach(function(i){i.checked=ON[i.dataset.l];i.onchange=function(){setLayer(i.dataset.l,i.checked)}});
 $('b_layers').onclick=function(){sheet('sh_layers',true)};
 function legend(){var h=[],L2=$('legend');
+ if(ON.hyp)h.push('<span class="lg-i"><b>Hail hypothesis</b> estimate</span>');
  if(ON.sw)h.push('<span class="lg-i"><b>Days left</b><i style="background:#15803d"></i>180+<i style="background:#ca8a04"></i>90+<i style="background:#ea580c"></i>30+<i style="background:#dc2626"></i>&lt;30</span>');
  h.push('<button type="button" class="lg-tog'+(ON.nums?' on':'')+'" data-tog="nums" aria-pressed="'+(ON.nums?'true':'false')+'"><b>#</b> Knock areas</button>');
  if(ON.radar)h.push('<span class="lg-i"><b>Rain radar</b> last 2 hours'+(RV.frames.length>RV.np?' + 30 min':'')+'</span>');
@@ -1381,8 +1234,8 @@ $('legend').addEventListener('click',function(e){var b=e.target.closest('[data-t
 setInterval(function(){if(document.hidden||!M)return;if(ON.radar)radarLoad();if(ON.warn)warnLoad();if(ON.spc)spcLoad()},300000);
 setInterval(radarTick,600);
 // ---------- bottom nav ----------
-// 2026-11-02: full-screen views (Weather, Roof Scan, Canvass, Daily Summary) close each other; More sheet reaches Lists/Pitch/Settings/Summary
-var VIEWS={wx:'WXV',scan:'RSV',canv:'CVV',sum:'DSV',terr:'TRV',hm:'HMV',measure:'RoofMeasure'};
+// Full-screen views (Weather, Canvass, My Day) close each other. More reaches Lists, Pitch, and Settings.
+var VIEWS={wx:'WXV',canv:'CVV',sum:'DSV',terr:'TRV',hm:'HMV',measure:'RoofMeasure'};
 function closeViews(keep){for(var k in VIEWS)if(k!=keep&&window[VIEWS[k]])window[VIEWS[k]].close()}
 window.FVmark=function(g){document.querySelectorAll('.bnav button').forEach(function(x){x.classList.toggle('on',x.dataset.go==g||((g=='sum'||g=='terr'||g=='hm')&&x.id=='nav_more'))})};
 window.FVnav=function(g){var b=document.querySelector('.bnav button[data-go="'+g+'"]');if(b)b.click()};
@@ -1390,8 +1243,7 @@ document.querySelectorAll('.bnav button').forEach(function(b){b.onclick=function
  var g=b.dataset.go;closeViews(g);if(openSh)sheet(openSh,false);document.querySelectorAll('.bnav button').forEach(function(x){x.classList.toggle('on',x===b)});if(b.dataset.sh){if(b.id=='nav_set')FVmark('');sheet(b.dataset.sh,true);return}
  if(g=='map')window.scrollTo({top:0,behavior:'smooth'});
  if(g=='wx'){if(window.WXV){WXV.open()}else{window.scrollTo({top:0,behavior:'smooth'});setLayer('radar',true);setLayer('warn',true);if(M)M.setView(W,7)}}   // 2026-11-02: own weather view, not the map
- if(g=='measure'&&window.openRoofMeasure)openRoofMeasure();
- if(g=='scan'&&window.RSV)RSV.open();
+ if(g=='measure'&&window.openRoofMeasure){var cp=window.CurrentProperty&&CurrentProperty.get();if(cp&&cp.lat!=null)openRoofMeasure(cp.lat,cp.lon,cp.address);else openRoofMeasure();}
  if(g=='canv'&&window.CVV)CVV.open();
  if(g=='lists'){FVmark('map');$('topgrp').open=true;$('lists').scrollIntoView({behavior:'smooth'})}
  if(g=='pitch'){var p=$('pg-btn');if(p)p.click();FVmark('map')}}});
@@ -1520,7 +1372,7 @@ if(window.L)initMap();
 window.openRoofMeasure=function(lat,lon,label){
  function load(src){return new Promise(function(res,rej){var s=document.createElement('script');s.src=src;s.onload=res;s.onerror=function(){rej(new Error(src))};document.body.appendChild(s)})}
  function go(){if(!window.RoofMeasure)return;
-  ['WXV','RSV','CVV','DSV','TRV','HMV'].forEach(function(k){if(window[k]&&window[k].close)window[k].close()});
+  ['WXV','CVV','DSV','TRV','HMV'].forEach(function(k){if(window[k]&&window[k].close)window[k].close()});
   if(window.FVmark)FVmark('measure');
   RoofMeasure.openAt(lat,lon,label)}
  if(window.RoofMeasure){go();return}
@@ -1536,5 +1388,8 @@ window.addEventListener('load',function(){if(location.hash.indexOf('#measure')!=
 <script src='hail-meter.js' defer></script>
 <script src='hail-outlook.js' defer></script>
 <script src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js' crossorigin='' defer></script>
+<script src='current-property.js'></script>
+<script src='hail-hypothesis.js'></script>
+<script src='hail-hypothesis-map.js' defer></script>
 <script src='map-boot.js' defer></script>
 </body></html>

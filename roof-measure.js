@@ -65,9 +65,9 @@
   }
   function paintKey() {
     var on = !!apiKey();
-    var t = on ? 'A key is saved on this device. It is sent only to Google from this browser.' : 'No key saved. Measure will ask you to add one. The sample roof still works.';
+    var t = on ? 'A key is saved on this device only. It is sent only to Google from this browser.' : 'Add a Google Solar key in Settings to ballpark real roofs. The sample roof still works.';
     var a = $('rm_keystate'); if (a) a.textContent = t;
-    var b = $('solar_key_state'); if (b) b.textContent = on ? 'Key saved on this device.' : 'No key saved. Sample roof is ready.';
+    var b = $('solar_key_state'); if (b) b.textContent = on ? 'Key saved on this device only.' : 'Add a Google Solar key in Settings to ballpark real roofs. The sample roof still works.';
   }
   window.__paintSolarKey = paintKey;
 
@@ -88,8 +88,13 @@
     paintKey();
     showScreen('home');
     ensureMap();
+    if (lat == null && window.CurrentProperty) {
+      var here = CurrentProperty.get();
+      if (here && here.lat != null) { lat = here.lat; lon = here.lon; label = here.address || label; }
+    }
     if (lat != null && lon != null) setPin(lat, lon, label || 'Selected pin', false);
     else if (!pin) setPin(33.015, -96.539, 'Wylie, TX', false);
+    if (!apiKey()) say('Add a Google Solar key in Settings to ballpark real roofs. The sample roof still works.', false);
   }
   function close() {
     root.classList.remove('on');
@@ -326,12 +331,16 @@
   function measurePin() {
     if (!pin) { say('Search an address or drop a pin first.', true); return; }
     var key = apiKey();
-    if (!key) { say('Add a Google Solar API key to measure this pin. The sample roof is ready below.', true); $('rm_key').focus(); return; }
+    if (!key) { say('Add a Google Solar key in Settings to ballpark real roofs. The sample roof still works.', true); $('rm_key').focus(); return; }
     var cached = cacheGet(pin.lat, pin.lon);
     say('');
     withProgress(function () {
       if (cached) return cached;
       return fetchSolar(pin.lat, pin.lon, key, MASK).then(function (json) {
+        if (window.HailHypothesis && window.CurrentProperty) {
+          var ring = HailHypothesis.solarRing(json);
+          if (ring) CurrentProperty.set({ lat: pin.lat, lon: pin.lon, address: pin.label || '', roofRing: ring, roofSource: 'Google Solar building bounds' });
+        }
         var rep = Lgc.fromSolar(json, { address: pin.label, lat: pin.lat, lon: pin.lon });
         if (!rep) throw new Error('Solar returned no roof segments for this building.');
         rep.address = pin.label || rep.address;

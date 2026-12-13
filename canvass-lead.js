@@ -18,9 +18,9 @@
     '#cv_outs button{min-height:64px;border:0;border-radius:14px;color:#fff;font-weight:800;font-size:15px;line-height:1.15;padding:8px}' +
     '#cv_outs button:disabled{opacity:.45}' +
     '#cv_morebtn{grid-column:1 / -1;background:#fff!important;color:#1c1917!important;border:1px solid #e7e5e4!important;min-height:46px!important}' +
-    '#cv_more{display:none;margin-top:8px}#cv_more.on{display:grid;gap:8px}' +
-    '#cv_more button,#cv_reasons button{min-height:48px;border-radius:12px;border:1px solid #e7e5e4;background:#fff;font-weight:700;text-align:left;padding:0 12px}' +
-    '#cv_reasons{display:none;margin-top:8px}#cv_reasons.on{display:grid;gap:8px}' +
+    '#cv_moresheet,#cv_reasonsheet{display:none!important}' +
+    '#cv_moresheet.on,#cv_reasonsheet.on{display:block!important;position:fixed;left:0;right:0;bottom:calc(var(--nav, 68px) + env(safe-area-inset-bottom));z-index:4700;background:#fff;border-radius:16px 16px 0 0;padding:12px 12px 16px;box-shadow:0 -8px 24px rgba(16,24,40,.16)}' +
+    '#cv_moresheet button,#cv_reasonsheet button{display:block;width:100%;min-height:52px;margin-top:8px;border-radius:12px;border:1px solid #e7e5e4;background:#fff;font-weight:800;text-align:left;padding:0 14px}' +
     '#cv_house{position:absolute;left:8px;right:8px;bottom:8px;z-index:960;max-height:74%;overflow:auto;background:#fff;border:1px solid #eee;border-radius:16px;box-shadow:0 8px 24px rgba(16,24,40,.12);padding:12px;display:none}' +
     '#cv_house.on{display:block}' +
     '#cv_house h3{margin:0 0 4px;font-size:18px}' +
@@ -137,10 +137,21 @@
     var outs = K.PRIMARY.map(function (o) {
       return '<button type="button" data-oc="' + o.id + '" style="background:' + o.color + '" disabled>' + esc(o.label) + '</button>';
     }).join('') + '<button type="button" id="cv_morebtn" disabled>More</button>';
-    var more = K.MORE.map(function (o) { return '<button type="button" data-oc="' + o.id + '">' + esc(o.label) + '</button>'; }).join('');
+    var moreItems = K.MORE.filter(function (o) { return o.id === 'inspection' || o.id === 'dnk'; });
+    var more = moreItems.map(function (o) { return '<button type="button" data-oc="' + o.id + '">' + esc(o.label) + '</button>'; }).join('');
     var reasons = K.REASONS.map(function (r) { return '<button type="button" data-why="' + r.id + '">' + esc(r.label) + '</button>'; }).join('');
     dock.innerHTML = '<div id="cv_undo"><b id="cv_undo_t">Saved</b><button type="button" id="cv_undo_btn">Undo</button><button type="button" class="ghost" id="cv_newlead">New lead?</button></div>' +
-      '<div id="cv_outs">' + outs + '</div><div id="cv_more">' + more + '</div><div id="cv_reasons"><b>Why do not knock?</b>' + reasons + '</div>';
+      '<div id="cv_outs">' + outs + '</div>';
+    var sheet = document.createElement('div');
+    sheet.id = 'cv_moresheet';
+    sheet.hidden = true;
+    sheet.innerHTML = '<b>More outcomes</b>' + more + '<button type="button" id="cv_more_close">Close</button>';
+    var why = document.createElement('div');
+    why.id = 'cv_reasonsheet';
+    why.hidden = true;
+    why.innerHTML = '<b>Why do not knock?</b>' + reasons + '<button type="button" id="cv_why_close">Close</button>';
+    cv.appendChild(sheet);
+    cv.appendChild(why);
     cv.appendChild(dock);
     var mapw = $('cv_mapw');
     if (mapw && !$('cv_house')) {
@@ -158,22 +169,31 @@
     $('cv_retry').onclick = retryAll;
     $('cv_undo_btn').onclick = function () { if (window.CVV && CVV.undo) CVV.undo(); };
     $('cv_newlead').onclick = function () { askLead(); };
-    dock.addEventListener('click', function (e) {
-      var why = e.target.closest && e.target.closest('[data-why]');
-      if (why) { $('cv_reasons').classList.remove('on'); if (window.CVV) CVV._ans('dnk', why.getAttribute('data-why'), e); return; }
+    cv.addEventListener('click', function (e) {
+      var whyBtn = e.target.closest && e.target.closest('[data-why]');
+      if (whyBtn) { closeSheets(); if (window.CVV) CVV._ans('dnk', whyBtn.getAttribute('data-why'), e); return; }
       var oc = e.target.closest && e.target.closest('[data-oc]');
       if (!oc || oc.disabled) return;
       var id = oc.getAttribute('data-oc');
-      if (id === 'dnk') { $('cv_more').classList.remove('on'); $('cv_reasons').classList.add('on'); return; }
-      $('cv_more').classList.remove('on');
-      $('cv_reasons').classList.remove('on');
+      if (id === 'dnk') { closeSheets(); openSheet('cv_reasonsheet'); return; }
+      closeSheets();
       if (window.CVV) CVV._ans(id, null, e);
     });
-    $('cv_morebtn').onclick = function () {
+    function openSheet(id) { var el = $(id); if (!el) return; el.hidden = false; el.classList.add('on'); }
+    function closeSheets() {
+      ['cv_moresheet', 'cv_reasonsheet'].forEach(function (id) {
+        var el = $(id); if (!el) return; el.classList.remove('on'); el.hidden = true;
+      });
+    }
+    $('cv_morebtn').onclick = function (e) {
+      if (e) e.stopPropagation();
       if (this.disabled) return;
-      $('cv_reasons').classList.remove('on');
-      $('cv_more').classList.toggle('on');
+      var el = $('cv_moresheet');
+      if (el && el.classList.contains('on')) closeSheets();
+      else { closeSheets(); openSheet('cv_moresheet'); }
     };
+    $('cv_more_close').onclick = closeSheets;
+    $('cv_why_close').onclick = closeSheets;
     paintChips();
   }
 
@@ -196,17 +216,25 @@
       ? '<div>Largest hail <b>' + esc(hail.inches) + '</b> · ' + esc(String(hail.daysLeft)) + ' days left</div><div class="mu">' + esc(hail.dateLabel) + (hail.area ? ' · ' + esc(hail.area) : '') + (hail.rank ? ' · knock #' + esc(hail.rank) : '') + '</div>'
       : '<div>Hail history <b>Unavailable</b></div><div class="mu">No knock area inside the 365-day window covers this house.</div>';
     var opener = K.opener({ rep: rep(), hail: hail, yearBuilt: ownerCache[key] && ownerCache[key].year });
+    var hyp = (window.HailHypothesisMap && HailHypothesisMap.coverText) ? HailHypothesisMap.coverText(h.lat, h.lon) : '';
     box.innerHTML = '<h3>' + esc(h.addr || 'Finding the address…') + '</h3>' +
+      '<button type="button" class="ghost go" id="cv_change">Change address</button>' +
+      '<button type="button" class="go" id="cv_measure">Measure &amp; Ballpark</button>' +
       (h.ans === 'dnk' ? '<div class="tag">Do not knock' + (h.dnkReason ? ' · ' + esc(K.reasonLabel(h.dnkReason)) : '') + '</div>' : '') +
       '<div style="margin-top:6px">' + hailHtml + '</div>' +
-      '<div class="opener"><b>Try this opener</b><div id="cv_open">' + esc(opener) + '</div></div>' +
-      '<div>Owner <b id="cv_owner">Checking…</b></div><div class="mu" id="cv_owner_src"></div><div class="mu" id="cv_parcel"></div>' +
-      '<button type="button" class="go" id="cv_measure">Measure &amp; Ballpark</button>' +
+      '<div>Owner <b id="cv_owner">Checking…</b></div>' +
+      '<p class="mu" id="cv_hyp">' + esc(hyp) + '</p>' +
+      '<details class="opener"><summary>Try this opener</summary><div id="cv_open">' + esc(opener) + '</div></details>' +
       '<button type="button" class="go ghost" id="cv_agree">Service Agreement</button>' +
-      '<label for="cv_house_note">Notes</label><textarea id="cv_house_note" maxlength="250">' + esc(h.note || '') + '</textarea>';
+      '<details><summary>Notes</summary><textarea id="cv_house_note" maxlength="250">' + esc(h.note || '') + '</textarea></details>';
     box.classList.add('on');
-    $('cv_house_note').oninput = function () { h.note = this.value.slice(0, 250); if (window.CVV && CVV.persist) CVV.persist(); };
-    $('cv_measure').onclick = function () { if (window.openRoofMeasure) openRoofMeasure(h.lat, h.lon, h.addr || ''); };
+    var noteBox = $('cv_house_note');
+    if (noteBox) noteBox.oninput = function () { h.note = this.value.slice(0, 250); if (window.CVV && CVV.persist) CVV.persist(); };
+    $('cv_change').onclick = function () { if (window.focusAddressSearch) focusAddressSearch(); };
+    $('cv_measure').onclick = function () {
+      if (window.CurrentProperty) CurrentProperty.set({ lat: h.lat, lon: h.lon, address: h.addr || '', owner: h.ownerName || '' });
+      if (window.openRoofMeasure) openRoofMeasure(h.lat, h.lon, h.addr || '');
+    };
     $('cv_agree').onclick = function () { openAgreement(key); };
     var cached = ownerCache[key];
     if (cached) paintOwner(cached, hail, h);
@@ -225,19 +253,12 @@
     var name = K.ownerDisplay(p && p.owner);
     var el = $('cv_owner');
     if (el) el.textContent = name;
-    var src = $('cv_owner_src');
-    if (src) src.textContent = (p && p.detail) || (name === 'Unavailable' ? 'This source does not include an owner name.' : '');
-    var extra = [];
-    if (p && p.year) extra.push('Built ' + p.year);
-    else extra.push('Year built: Unavailable');
-    if (p && p.value) extra.push('Value $' + Math.round(p.value).toLocaleString('en-US'));
-    if (p && p.acres) extra.push(p.acres + ' acres');
-    if (p && p.source) extra.push(p.source);
-    var line = $('cv_parcel');
-    if (line) line.textContent = extra.join(' · ');
     var open = $('cv_open');
     if (open) open.textContent = K.opener({ rep: rep(), hail: hail, yearBuilt: p && p.year });
-    if (h && name !== 'Unavailable') h.ownerName = name;
+    if (h && name !== 'Unavailable') {
+      h.ownerName = name;
+      if (window.CurrentProperty) CurrentProperty.set({ owner: name, address: h.addr || '', lat: h.lat, lon: h.lon });
+    }
   }
 
   function afterKnock(info) {
