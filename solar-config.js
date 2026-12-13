@@ -1,0 +1,1 @@
+window.VARRO_SOLAR_KEY = "AIzaSyD_Rqdf1VYqu7KNg5dGfUvERAn5TKzWNg8";

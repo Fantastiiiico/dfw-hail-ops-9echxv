@@ -415,6 +415,49 @@
     });
   }
 
+  var SOLAR_CAP_MSG = 'Daily roof-measure limit reached, resets tomorrow';
+  var SOLAR_CAPS = { insights: 300, layers: 50 };
+  var SOLAR_QUOTA_KEY = 'varro_solar_quota_v1';
+
+  function chicagoDay(now) {
+    return new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'America/Chicago', year: 'numeric', month: '2-digit', day: '2-digit'
+    }).format(now || new Date());
+  }
+  function readSolarQuota(storage, now) {
+    var q = { day: chicagoDay(now), insights: 0, layers: 0 };
+    if (!storage || !storage.getItem) return q;
+    try {
+      var saved = JSON.parse(storage.getItem(SOLAR_QUOTA_KEY) || 'null');
+      if (saved && saved.day === q.day) {
+        q.insights = Math.max(0, Math.floor(+saved.insights || 0));
+        q.layers = Math.max(0, Math.floor(+saved.layers || 0));
+      }
+    } catch (e) {}
+    return q;
+  }
+  function classifySolarCall(url) {
+    var u = String(url || '');
+    if (u.indexOf('buildingInsights:findClosest') !== -1) return 'insights';
+    if (u.indexOf('dataLayers:get') !== -1) return 'layers';
+    return '';
+  }
+  function takeSolarQuota(storage, kind, now) {
+    if (kind !== 'insights' && kind !== 'layers') return { ok: true, message: '' };
+    var q = readSolarQuota(storage, now);
+    if (q[kind] >= SOLAR_CAPS[kind]) return { ok: false, message: SOLAR_CAP_MSG };
+    q[kind] += 1;
+    if (storage && storage.setItem) {
+      try { storage.setItem(SOLAR_QUOTA_KEY, JSON.stringify(q)); } catch (e) {}
+    }
+    return { ok: true, message: '' };
+  }
+  function resolveSolarKey(device, config) {
+    var saved = String(device == null ? '' : device).trim();
+    if (saved) return saved;
+    return String(config == null ? '' : config).trim();
+  }
+
   function fmtFt(n) {
     if (n == null || !isFinite(n)) return '—';
     return Math.round(n).toLocaleString('en-US');
@@ -451,6 +494,14 @@
     toLocal: toLocal,
     fmtFt: fmtFt,
     fmtNum: fmtNum,
-    esc: esc
+    esc: esc,
+    SOLAR_CAP_MSG: SOLAR_CAP_MSG,
+    SOLAR_CAPS: SOLAR_CAPS,
+    SOLAR_QUOTA_KEY: SOLAR_QUOTA_KEY,
+    chicagoDay: chicagoDay,
+    readSolarQuota: readSolarQuota,
+    classifySolarCall: classifySolarCall,
+    takeSolarQuota: takeSolarQuota,
+    resolveSolarKey: resolveSolarKey
   };
 })(typeof window !== 'undefined' ? window : globalThis);
