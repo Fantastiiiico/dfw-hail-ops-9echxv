@@ -71,7 +71,7 @@
       '<div class="card"><label for="sag_clients">Client(s)</label><input id="sag_clients" data-k="clients" value="' + esc(fields.clients) + '">' +
       '<div class="row2"><div><label for="sag_tel">Tel</label><input id="sag_tel" data-k="tel" type="tel" value="' + esc(fields.tel) + '"></div><div><label for="sag_alt">Tel Alt</label><input id="sag_alt" data-k="telAlt" type="tel" value="' + esc(fields.telAlt) + '"></div></div>' +
       '<label for="sag_email">Email</label><input id="sag_email" data-k="email" type="email" value="' + esc(fields.email) + '">' +
-      '<label for="sag_street">Street</label><input id="sag_street" data-k="street" value="' + esc(fields.street) + '">' +
+      '<label for="sag_street">Street</label><input id="sag_street" data-k="street" value="' + esc(fields.street) + '"><button type="button" class="go alt" id="sag_change">Change address</button>' +
       '<div class="row2"><div><label for="sag_city">City</label><input id="sag_city" data-k="city" value="' + esc(fields.city) + '"></div><div><label for="sag_state">State</label><input id="sag_state" data-k="state" value="' + esc(fields.state || 'TX') + '"></div></div>' +
       '<label for="sag_zip">Zip</label><input id="sag_zip" data-k="zip" inputmode="numeric" value="' + esc(fields.zip) + '">' +
       '<label for="sag_rep">Varro Representative</label><input id="sag_rep" data-k="repName" value="' + esc(fields.repName) + '">' +
@@ -183,6 +183,8 @@
   }
 
   function wire() {
+    var change = document.getElementById('sag_change');
+    if (change) change.onclick = function () { if (window.focusAddressSearch) focusAddressSearch(); };
     document.getElementById('sag_ins').onclick = function () { applyKind('insurance'); };
     document.getElementById('sag_cash').onclick = function () { applyKind('cash'); };
     state.pads.owner = bindPad('sag_owner', 'sag_owner_at');
@@ -290,11 +292,12 @@
     state.option = '';
     state.stamps = {};
     state.bytes = null;
+    var here = window.CurrentProperty && CurrentProperty.get();
     var fields = L.prefill({
       kind: 'insurance',
       lead: ctx.lead || {},
-      address: (ctx.house && ctx.house.addr) || (ctx.lead && ctx.lead.address) || '',
-      ownerName: ctx.ownerName || (ctx.lead && ctx.lead.ownerName) || '',
+      address: (ctx.house && ctx.house.addr) || (ctx.lead && ctx.lead.address) || (here && here.address) || '',
+      ownerName: ctx.ownerName || (ctx.lead && ctx.lead.ownerName) || (here && here.owner) || '',
       repName: ctx.repName || '',
       repTel: ctx.repTel || '',
       hail: ctx.hail || (ctx.lead && ctx.lead.hail) || null
