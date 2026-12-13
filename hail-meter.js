@@ -3,7 +3,7 @@
    back to 1955, plus MRMS MESH radar swaths from Oct 2020). No date cap.
    Wind, tornado, and flood reports: NWS local storm reports via the Iowa Environmental Mesonet.
    Flood zone: FEMA National Flood Hazard Layer. County declarations: OpenFEMA.
-   Year built and last deed: county appraisal parcel at the point. Owner names are not requested.
+   Year built and last deed: county appraisal parcel at the point. Owner name is shown when the public feed includes one.
    Permits, sale price, NCEI storm-event files, and insurance claims are not invented. */
 (function () {
   var MAXR = 25;
@@ -57,6 +57,11 @@
     return String(s || '').replace(/\r/g, '\n').split('\n').map(function (x) { return x.replace(/\s+/g, ' ').trim(); }).filter(Boolean).join(', ');
   }
   function yearOf(v) { var n = +v; return n > 1800 && n < 2100 ? Math.round(n) : null; }
+  function ownerName(v) {
+    var s = cleanAddr(v);
+    if (!s || /^(unavailable|n\/a|na|none|null|unknown|not listed|not provided)$/i.test(s)) return null;
+    return s;
+  }
   function getJson(url, ms) {
     var ac = new AbortController(), t = setTimeout(function () { ac.abort(); }, ms || 12000);
     return fetch(url, { cache: 'no-store', signal: ac.signal }).then(function (r) {
@@ -263,25 +268,29 @@
     {
       name: 'Collin CAD',
       url: 'https://gismaps.cityofallen.org/arcgis/rest/services/ReferenceData/Collin_County_Appraisal_District_Parcels/FeatureServer/1/query',
-      fields: 'GIS_DBO_AD_Entity_situs_display,GIS_DBO_AD_Entity_yr_blt,GIS_DBO_AD_Entity_eff_yr_blt,GIS_DBO_AD_Entity_deed_dt',
+      fields: 'GIS_DBO_AD_Entity_situs_display,GIS_DBO_AD_Entity_yr_blt,GIS_DBO_AD_Entity_eff_yr_blt,GIS_DBO_AD_Entity_deed_dt,GIS_DBO_AD_Entity_file_as_name',
       read: function (a) {
-        return { address: cleanAddr(a.GIS_DBO_AD_Entity_situs_display), year: yearOf(a.GIS_DBO_AD_Entity_yr_blt), eff: yearOf(a.GIS_DBO_AD_Entity_eff_yr_blt), deed: deedTxt(a.GIS_DBO_AD_Entity_deed_dt), source: 'Collin Central Appraisal District parcels (City of Allen open data). Owner name was not requested.' };
+        return { address: cleanAddr(a.GIS_DBO_AD_Entity_situs_display), year: yearOf(a.GIS_DBO_AD_Entity_yr_blt), eff: yearOf(a.GIS_DBO_AD_Entity_eff_yr_blt), deed: deedTxt(a.GIS_DBO_AD_Entity_deed_dt), owner: ownerName(a.GIS_DBO_AD_Entity_file_as_name), source: 'Collin Central Appraisal District parcels (City of Allen open data).' };
       }
     },
     {
       name: 'Dallas CAD',
       url: 'https://maps.dcad.org/prdwa/rest/services/Property/ParcelQuery/MapServer/4/query',
-      fields: 'SITEADDRESS,RESYRBLT',
+      fields: 'SITEADDRESS,RESYRBLT,OWNERNME1,OWNERNME2',
       read: function (a) {
-        return { address: cleanAddr(a.SITEADDRESS), year: yearOf(a.RESYRBLT), eff: null, deed: '', source: 'Dallas Central Appraisal District ParcelPublishing. Owner name was not requested. This feed has no deed date.' };
+        var owner = ownerName(a.OWNERNME1);
+        var alt = ownerName(a.OWNERNME2);
+        if (owner && alt && alt !== owner) owner = owner + ' & ' + alt;
+        else if (!owner) owner = alt;
+        return { address: cleanAddr(a.SITEADDRESS), year: yearOf(a.RESYRBLT), eff: null, deed: '', owner: owner, source: 'Dallas Central Appraisal District ParcelPublishing. This feed has no deed date.' };
       }
     },
     {
       name: 'Tarrant CAD',
       url: 'https://mapit.tarrantcounty.com/arcgis/rest/services/Tax/TCProperty/MapServer/0/query',
-      fields: 'SITUS_ADDR,YEAR_BUILT',
+      fields: 'SITUS_ADDR,YEAR_BUILT,OWNER_NAME',
       read: function (a) {
-        return { address: cleanAddr(a.SITUS_ADDR), year: yearOf(a.YEAR_BUILT), eff: null, deed: '', source: 'Tarrant County tax parcels. Owner name was not requested. This feed has no deed date.' };
+        return { address: cleanAddr(a.SITUS_ADDR), year: yearOf(a.YEAR_BUILT), eff: null, deed: '', owner: ownerName(a.OWNER_NAME), source: 'Tarrant County tax parcels. This feed has no deed date.' };
       }
     }
   ];
@@ -300,13 +309,16 @@
     (parts || []).forEach(function (p) { if (!p) return; if (p.error) failed.push(p.error); else hits.push(p); });
     var html = '';
     if (!hits.length && failed.length === PARCELS.length) {
+      html += '<div class="row"><b>Owner: Unavailable</b><div class="sub">The county parcel feeds did not answer. No name was filled in.</div></div>';
       html += '<div class="row"><b>Year built: data unavailable</b><div class="sub">The county parcel feeds did not answer.</div></div>';
       html += '<div class="row"><b>Sale history: data unavailable</b></div>';
     } else if (!hits.length) {
+      html += '<div class="row"><b>Owner: Unavailable</b><div class="sub">No appraisal parcel contains this point, so no owner name was filled in.</div></div>';
       html += '<div class="row"><b>Year built: data unavailable</b><div class="sub">No appraisal parcel contains this point' + (failed.length ? ('. ' + failed.join(' and ') + ' did not answer') : '') + '.</div></div>';
       html += '<div class="row"><b>Sale history: data unavailable</b><div class="sub">No parcel at this point, so there is no deed date to show.</div></div>';
     } else hits.forEach(function (h) {
       html += '<div class="row"><b>' + esc(h.address || 'Parcel at this point') + '</b>' +
+        '<div class="sub">Owner: ' + esc(h.owner || 'Unavailable') + '</div>' +
         '<div class="sub">Year built: ' + (h.year ? esc(String(h.year)) : 'data unavailable') + '</div>' +
         (h.eff ? '<div class="sub">Effective year built on the appraisal record: ' + esc(String(h.eff)) + '. This is not a permit.</div>' : '') +
         '<div class="sub">' + (h.deed ? ('Last deed date on the appraisal record: ' + esc(h.deed) + '. Sale price is not in this feed.') : 'Sale history: data unavailable. This feed has no sale price, and no deed date was on the parcel.') + '</div>' +

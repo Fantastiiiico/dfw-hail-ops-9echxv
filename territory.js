@@ -1,6 +1,6 @@
 /* Varro Territory — phone map of a ZIP, city, or point plus a radius.
    Counts are never invented.
-   Free parcel feeds (owner names are not requested and are not stored):
+   Free parcel feeds (owner name is kept when the public feed includes one; phones and emails are not stored):
    - Collin CAD parcels via the City of Allen open feature service (certified market value,
      year built, legal acres, homestead exemption HS).
    - Dallas CAD ParcelPublishing (market value, year built, parcel-polygon area).
@@ -10,15 +10,15 @@
    - USA Structures residential footprints when the point is outside those three counties.
    - Census ACS 5-year tract stats at the center point, labeled as tract context.
    Roof or permit age is not in those feeds. A LandGlide export can be loaded on this
-   phone only (localStorage). Owner names, phones, and emails are stripped before save
-   and are never written into the knock-list CSV. */
+   phone only (localStorage). Owner names are kept and shown. Phones and emails are stripped
+   before save and are never written into the knock-list CSV. */
 (function () {
   var YEAR = new Date().getFullYear();
   var SAVE_KEY = 'varro_territories_v1';
   var LG_KEY = 'varro_landglide_v1';
   var STRUCT = 'https://services2.arcgis.com/FiaPA4ga0iQKduv3/ArcGIS/rest/services/USA_Structures_View/FeatureServer/0/query';
   var ROW_CAP = 1000;
-  var PII = { owner: 1, ownername: 1, owner_name: 1, owneraddr: 1, owner_addr: 1, owneraddress: 1, phone: 1, email: 1, mail: 1, mailing: 1, contact: 1 };
+  var PII = { owneraddr: 1, owner_addr: 1, owneraddress: 1, phone: 1, email: 1, mail: 1, mailing: 1, contact: 1 };
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function num(v) { var n = typeof v === 'number' ? v : parseFloat(String(v == null ? '' : v).replace(/[$,]/g, '')); return isFinite(n) ? n : null; }
@@ -36,54 +36,63 @@
   var SOURCES = [
     {
       id: 'collin', name: 'Collin CAD',
-      detail: 'Collin Central Appraisal District parcels (City of Allen open data): certified market value, year built, legal acres, homestead exemption. Owner names are not requested.',
+      detail: 'Collin Central Appraisal District parcels (City of Allen open data): certified market value, year built, legal acres, homestead exemption, and the file-as owner name when the feed includes it.',
       url: 'https://gismaps.cityofallen.org/arcgis/rest/services/ReferenceData/Collin_County_Appraisal_District_Parcels/FeatureServer/1/query',
       value: 'GIS_DBO_AD_Entity_cert_market',
       year: 'GIS_DBO_AD_Entity_yr_blt',
       acresSql: function (a) { return 'GIS_DBO_AD_Entity_legal_acreage >= ' + a; },
       occ: "(GIS_DBO_AD_Entity_exemptions = 'HS' OR GIS_DBO_AD_Entity_exemptions LIKE 'HS,%' OR GIS_DBO_AD_Entity_exemptions LIKE '%,HS' OR GIS_DBO_AD_Entity_exemptions LIKE '%,HS,%')",
-      outFields: 'GIS_DBO_AD_Entity_situs_display,GIS_DBO_AD_Entity_situs_city,GIS_DBO_AD_Entity_situs_zip,GIS_DBO_AD_Entity_yr_blt,GIS_DBO_AD_Entity_legal_acreage,GIS_DBO_AD_Entity_cert_market,GIS_DBO_AD_Entity_exemptions',
+      outFields: 'GIS_DBO_AD_Entity_situs_display,GIS_DBO_AD_Entity_situs_city,GIS_DBO_AD_Entity_situs_zip,GIS_DBO_AD_Entity_yr_blt,GIS_DBO_AD_Entity_legal_acreage,GIS_DBO_AD_Entity_cert_market,GIS_DBO_AD_Entity_exemptions,GIS_DBO_AD_Entity_file_as_name',
       row: function (a, c) {
         var ex = String(a.GIS_DBO_AD_Entity_exemptions || '');
         var hs = /(^|,)HS(,|$)/.test(ex.replace(/\s/g, ''));
         return baseRow(clean(a.GIS_DBO_AD_Entity_situs_display), clean(a.GIS_DBO_AD_Entity_situs_city), clean(a.GIS_DBO_AD_Entity_situs_zip), c, {
           value: num(a.GIS_DBO_AD_Entity_cert_market), year: yearOrNull(a.GIS_DBO_AD_Entity_yr_blt), acres: pos(a.GIS_DBO_AD_Entity_legal_acreage),
-          ownerOcc: hs, source: 'Collin CAD'
+          ownerOcc: hs, owner: normOwner(a.GIS_DBO_AD_Entity_file_as_name), source: 'Collin CAD'
         });
       }
     },
     {
       id: 'dallas', name: 'Dallas CAD',
-      detail: 'Dallas Central Appraisal District ParcelPublishing: current market value and residential year built. Lot size is the parcel polygon area (square feet ÷ 43,560). Owner-occupied and roof age are not in this feed. Owner names are not requested.',
+      detail: 'Dallas Central Appraisal District ParcelPublishing: current market value, residential year built, and owner name when the feed includes it. Lot size is the parcel polygon area (square feet ÷ 43,560). Owner-occupied and roof age are not in this feed.',
       url: 'https://maps.dcad.org/prdwa/rest/services/Property/ParcelQuery/MapServer/4/query',
       value: 'CNTASSDVAL',
       year: 'RESYRBLT',
       acresSql: function (a) { return 'Shape.STArea() >= ' + Math.round(a * 43560); },
       occ: null,
-      outFields: 'SITEADDRESS,RESYRBLT,CNTASSDVAL',
+      outFields: 'SITEADDRESS,RESYRBLT,CNTASSDVAL,OWNERNME1,OWNERNME2',
       row: function (a, c) {
+        var owner = normOwner(a.OWNERNME1);
+        var alt = normOwner(a.OWNERNME2);
+        if (owner && alt && alt !== owner) owner = owner + ' & ' + alt;
+        else if (!owner) owner = alt;
         return baseRow(clean(a.SITEADDRESS), '', '', c, {
-          value: num(a.CNTASSDVAL), year: yearOrNull(a.RESYRBLT), acres: null, ownerOcc: null, source: 'Dallas CAD'
+          value: num(a.CNTASSDVAL), year: yearOrNull(a.RESYRBLT), acres: null, ownerOcc: null, owner: owner, source: 'Dallas CAD'
         });
       }
     },
     {
       id: 'tarrant', name: 'Tarrant CAD',
-      detail: 'Tarrant County tax parcels (Tarrant Appraisal District): total appraised value, year built, and land acres. The exemption column in this public feed is blank, so owner-occupied is data unavailable. Roof age is not published. Owner names are not requested.',
+      detail: 'Tarrant County tax parcels (Tarrant Appraisal District): total appraised value, year built, land acres, and owner name when the feed includes it. The exemption column in this public feed is blank, so owner-occupied is data unavailable. Roof age is not published.',
       url: 'https://mapit.tarrantcounty.com/arcgis/rest/services/Tax/TCProperty/MapServer/0/query',
       value: 'TOTAL_VALU',
       year: 'YEAR_BUILT',
       acresSql: function (a) { return 'LAND_ACRES >= ' + a; },
       occ: null,
-      outFields: 'SITUS_ADDR,CITY,ZIPCODE,YEAR_BUILT,LAND_ACRES,TOTAL_VALU',
+      outFields: 'SITUS_ADDR,CITY,ZIPCODE,YEAR_BUILT,LAND_ACRES,TOTAL_VALU,OWNER_NAME',
       row: function (a, c) {
         return baseRow(clean(a.SITUS_ADDR), clean(a.CITY), clean(a.ZIPCODE), c, {
-          value: num(a.TOTAL_VALU), year: yearOrNull(a.YEAR_BUILT), acres: pos(a.LAND_ACRES), ownerOcc: null, source: 'Tarrant CAD'
+          value: num(a.TOTAL_VALU), year: yearOrNull(a.YEAR_BUILT), acres: pos(a.LAND_ACRES), ownerOcc: null, owner: normOwner(a.OWNER_NAME), source: 'Tarrant CAD'
         });
       }
     }
   ];
 
+  function normOwner(v) {
+    var s = clean(v);
+    if (!s || /^(unavailable|n\/a|na|none|null|unknown|not listed|not provided)$/i.test(s)) return null;
+    return s;
+  }
   function yearOrNull(v) { var n = num(v); return n > 1800 && n <= YEAR ? Math.round(n) : null; }
   function pos(v) { var n = num(v); return n > 0 ? n : null; }
   function baseRow(address, city, zip, c, extra) {
@@ -91,7 +100,7 @@
       address: address, city: city, zip: zip,
       lat: c ? +c.y : null, lon: c ? +c.x : null,
       value: extra.value, year: extra.year, acres: extra.acres,
-      ownerOcc: extra.ownerOcc, roofYear: null, permitYear: null, source: extra.source
+      ownerOcc: extra.ownerOcc, owner: extra.owner || null, roofYear: null, permitYear: null, source: extra.source
     };
   }
   function whereFor(src, f) {
@@ -134,8 +143,8 @@
 
   function piiKey(k) {
     var s = String(k || '').toLowerCase().replace(/[\s_-]/g, '');
-    if (s === 'owneroccupied' || s === 'ownerocc') return false;
-    return !!PII[s] || /ownername|owneraddr|phone|email/.test(s);
+    if (s === 'owneroccupied' || s === 'ownerocc' || s === 'owner' || s === 'ownername' || s === 'ownername1' || s === 'ownername2') return false;
+    return !!PII[s] || /phone|email|mailing|owneraddr|owneraddress/.test(s);
   }
   function boolOrNull(v) {
     if (v === true || v === false) return v;
@@ -159,6 +168,7 @@
       ownerOcc: boolOrNull(o.owner_occupied != null ? o.owner_occupied : o.ownerOccupied),
       roofYear: yearOrNull(o.roof_year != null ? o.roof_year : o.roofYear),
       permitYear: yearOrNull(o.permit_year != null ? o.permit_year : o.permitYear),
+      owner: normOwner(o.owner || o.owner_name || o.ownerName || o.file_as_name || o.OWNER_NAME),
       source: 'LandGlide file on this phone'
     };
   }
@@ -253,7 +263,7 @@
     '<div class="cd"><h4>Census context</h4><div class="mu" id="tr_acs">Map a territory to load the Census tract at the center. This is an area statistic, not a property count.</div></div>' +
     '<div class="row2"><button class="go alt" type="button" id="tr_save">Save territory</button><button class="go" type="button" id="tr_csv">Export knock list</button></div>' +
     '<p class="mu" id="tr_expnote"></p>' +
-    '<div class="cd"><h4>LandGlide file</h4><p class="mu">Optional. Stays on this phone. JSON with a <b>rows</b> array: address, city, zip, lat, lon, value, year_built, lot_acres, owner_occupied, roof_year, permit_year. Owner names, phones, and emails are dropped and are never exported.</p>' +
+    '<div class="cd"><h4>LandGlide file</h4><p class="mu">Optional. Stays on this phone. JSON with a <b>rows</b> array: address, city, zip, lat, lon, value, year_built, lot_acres, owner_occupied, owner (or owner_name), roof_year, permit_year. Owner names are kept and shown. Phones and emails are dropped and are never exported.</p>' +
     '<input id="tr_file" type="file" accept=".json,application/json"><p class="mu" id="tr_lg"></p><button class="go alt" type="button" id="tr_lgclear">Remove LandGlide file</button></div>' +
     '<div class="cd"><h4>Saved on this phone</h4><div id="tr_saved"></div></div>' +
     '<p class="mu">Feeds: Collin CAD, Dallas CAD, Tarrant CAD, USA Structures residential footprints, Census ACS 2023 5-year. Other counties: data unavailable for parcel filters until a LandGlide file is loaded.</p></div>';
@@ -275,7 +285,7 @@
   }
   function lgNote() {
     var d = state.lg;
-    $('tr_lg').textContent = d && d.rows ? (d.rows.length + ' LandGlide rows on this phone. Owner names are not stored.') : 'No LandGlide file on this phone.';
+    $('tr_lg').textContent = d && d.rows ? (d.rows.length + ' LandGlide rows on this phone. Owner names are kept when the file has them.') : 'No LandGlide file on this phone.';
   }
   function savedList() {
     var L = []; try { L = JSON.parse(localStorage.getItem(SAVE_KEY) || '[]'); } catch (e) { L = []; }
@@ -447,7 +457,7 @@
     }
 
     setMsg(big, sub, lines);
-    $('tr_expnote').textContent = state.exportMode === 'none' ? 'Knock list stays off while the filtered count is data unavailable.' : 'CSV is addresses and the fields the feed actually has. No owner names, phones, or emails.';
+    $('tr_expnote').textContent = state.exportMode === 'none' ? 'Knock list stays off while the filtered count is data unavailable.' : 'CSV includes the owner name when the feed has one. Phones and emails are not exported.';
     $('tr_csv').disabled = state.exportMode === 'none';
     state.big = big;
   }
@@ -568,11 +578,11 @@
     var done = function (rows, note) {
       state.rows = rows;
       var capped = rows.length >= ROW_CAP;
-      var head = ['address', 'city', 'zip', 'lat', 'lon', 'market_value', 'year_built', 'lot_acres', 'owner_occupied', 'roof_year', 'permit_year', 'source'];
+      var head = ['address', 'city', 'zip', 'lat', 'lon', 'market_value', 'year_built', 'lot_acres', 'owner_occupied', 'owner', 'roof_year', 'permit_year', 'source'];
       var body = rows.map(function (r) {
         return [r.address, r.city, r.zip, r.lat == null ? '' : r.lat.toFixed(6), r.lon == null ? '' : r.lon.toFixed(6),
           r.value == null ? '' : Math.round(r.value), r.year == null ? '' : r.year, r.acres == null ? '' : r.acres,
-          r.ownerOcc == null ? '' : (r.ownerOcc ? 'yes' : 'no'), r.roofYear == null ? '' : r.roofYear, r.permitYear == null ? '' : r.permitYear, r.source];
+          r.ownerOcc == null ? '' : (r.ownerOcc ? 'yes' : 'no'), r.owner || '', r.roofYear == null ? '' : r.roofYear, r.permitYear == null ? '' : r.permitYear, r.source];
       });
       var csv = [head].concat(body).map(function (a) { return a.map(sq).join(','); }).join('\n');
       var name = 'varro-territory-' + (state.label || 'list').replace(/[^\w]+/g, '-').slice(0, 40) + '.csv';
@@ -582,7 +592,7 @@
       }
       plot(rows.filter(function (r) { return isFinite(r.lat); }).slice(0, 400));
       $('tr_csv').disabled = false;
-      $('tr_expnote').textContent = rows.length + ' rows exported. ' + (capped ? 'The list is capped at ' + ROW_CAP + ' so the phone stays usable. The count above is the full feed total. ' : '') + (note || '') + 'No owner names, phones, or emails.';
+      $('tr_expnote').textContent = rows.length + ' rows exported. ' + (capped ? 'The list is capped at ' + ROW_CAP + ' so the phone stays usable. The count above is the full feed total. ' : '') + (note || '') + 'Owner names are included when the source had one. Phones and emails are not.';
     };
     if (state.exportMode === 'lg') { done(state.lgMatch || [], 'Source: LandGlide file on this phone.'); return; }
     var parts = state.plan && state.plan.parts ? state.plan.parts : state.hits.filter(function (h) { return h.ok && h.count > 0; }).map(function (h) { return { hit: h, where: '1=1' }; });
@@ -641,7 +651,7 @@
         var rows = raw.map(lgRow).filter(function (r) { return isFinite(r.lat) && isFinite(r.lon); });
         if (!rows.length) throw new Error('No rows with lat and lon');
         lgSave(rows); state.lg = lgLoad(); lgNote();
-        $('tr_expnote').textContent = rows.length + ' rows kept on this phone. Owner names, phones, and emails were not stored.';
+        $('tr_expnote').textContent = rows.length + ' rows kept on this phone. Owner names are kept when the file has them. Phones and emails were not stored.';
         if (state.center) refreshFilters();
       } catch (e) { $('tr_lg').textContent = 'Could not load: ' + e.message; }
     };
@@ -660,5 +670,58 @@
   }
   function close() { root.classList.remove('on'); document.body.style.overflow = ''; }
   $('tr_x').onclick = function () { close(); if (window.FVnav) FVnav('map'); };
+  function nearestLg(lat, lon) {
+    var d = lgLoad();
+    if (!d || !d.rows) return null;
+    var best = null, bd = 60;
+    d.rows.forEach(function (r) {
+      if (!isFinite(r.lat) || !isFinite(r.lon)) return;
+      var m = havM(lat, lon, r.lat, r.lon);
+      if (m <= bd) { bd = m; best = r; }
+    });
+    return best;
+  }
+  function pointQuery(src, lat, lon) {
+    return arcGet(src.url, {
+      f: 'json', geometry: lon + ',' + lat, geometryType: 'esriGeometryPoint', inSR: '4326',
+      spatialRel: 'esriSpatialRelIntersects', outFields: src.outFields, returnGeometry: 'false'
+    }).then(function (j) {
+      var f = (j.features || [])[0];
+      if (!f) return null;
+      return src.row(f.attributes || {}, { x: lon, y: lat });
+    }).catch(function () { return { error: src.name }; });
+  }
+  function packParcel(row, detail) {
+    return {
+      found: !!row,
+      owner: row && row.owner || null,
+      year: row && row.year || null,
+      value: row && row.value || null,
+      acres: row && row.acres || null,
+      address: row && row.address || '',
+      city: row && row.city || '',
+      zip: row && row.zip || '',
+      source: row && row.source || '',
+      detail: detail || ''
+    };
+  }
+  function atPoint(lat, lon) {
+    var lg = nearestLg(lat, lon);
+    return Promise.all(SOURCES.map(function (s) { return pointQuery(s, lat, lon); })).then(function (parts) {
+      var hits = parts.filter(function (p) { return p && !p.error; });
+      var failed = parts.filter(function (p) { return p && p.error; });
+      var cad = null;
+      hits.forEach(function (h) { if (!cad || (h.owner && !cad.owner)) cad = h; });
+      var chosen = (cad && cad.owner) ? cad : ((lg && lg.owner) ? lg : (cad || lg));
+      if (!chosen) {
+        return packParcel(null, failed.length === SOURCES.length ? 'The county parcel feeds did not answer.' : 'No Collin, Dallas, or Tarrant parcel contains this point, and no LandGlide row is on this phone.');
+      }
+      var detail = chosen.owner
+        ? ('Owner name from ' + (chosen.source || 'this source') + '.')
+        : ((chosen.source || 'This source') + ' does not include an owner name.');
+      return packParcel(chosen, detail);
+    });
+  }
+  window.ParcelLookup = { atPoint: atPoint };
   window.TRV = { open: open, close: close };
 })();
