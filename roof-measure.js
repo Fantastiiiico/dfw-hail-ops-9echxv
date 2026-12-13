@@ -23,7 +23,7 @@
     + '<div class="rm-tabs" role="tablist"><button type="button" id="rm_tab_m" class="on" data-screen="home">Measure</button><button type="button" id="rm_tab_h" data-screen="hist">History</button></div></div>'
     + '<div class="rm-body"><div class="rm-col">'
     + '<section id="rm_home">'
-    + '<div class="rm-card"><h2>Measure a roof</h2><p class="rm-sub">Search an address, use your location, or drop the pin. Measure calls Google Solar when a key is saved on this phone.</p>'
+    + '<div class="rm-card"><h2>Measure a roof</h2><p class="rm-sub">Search an address, use your location, or drop the pin. Measure calls Google Solar when a key is available.</p>'
     + '<div class="rm-search"><input id="rm_q" type="search" enterkeyhint="search" placeholder="Street, city, ZIP, or address" autocomplete="off" aria-label="Address"><div class="rm-sugg" id="rm_sugg"></div></div>'
     + '<div id="rm_map" aria-label="Roof location"></div>'
     + '<div class="rm-actions"><button type="button" class="rm-btn ghost" id="rm_loc">Current location</button><button type="button" class="rm-btn go" id="rm_go">Measure</button></div>'
@@ -43,7 +43,12 @@
   var map, marker, pin = null, seq = 0, cam = { yaw: -0.7, pitch: 1.05, zoom: 18 }, report = null, selected = -1;
   var $ = function (id) { return document.getElementById(id); };
 
-  function apiKey() { try { return (localStorage.getItem(KEY) || '').trim(); } catch (e) { return ''; } }
+  function deviceKey() { try { return (localStorage.getItem(KEY) || '').trim(); } catch (e) { return ''; } }
+  function configKey() {
+    var k = window.VARRO_SOLAR_KEY;
+    return k == null ? '' : String(k).trim();
+  }
+  function apiKey() { return Lgc.resolveSolarKey(deviceKey(), configKey()); }
   function setKey(v) {
     try {
       if (v) localStorage.setItem(KEY, v);
@@ -64,10 +69,14 @@
     el.className = 'rm-msg' + (warn ? ' warn' : '');
   }
   function paintKey() {
+    var device = !!deviceKey();
     var on = !!apiKey();
-    var t = on ? 'A key is saved on this device only. It is sent only to Google from this browser.' : 'Add a Google Solar key in Settings to ballpark real roofs. The sample roof still works.';
+    var none = 'Add a Google Solar key in Settings to ballpark real roofs. The sample roof still works.';
+    var t = device
+      ? 'A key is saved on this device only. It is sent only to Google from this browser.'
+      : (on ? 'This site has a Solar key. A key saved here overrides it on this phone.' : none);
     var a = $('rm_keystate'); if (a) a.textContent = t;
-    var b = $('solar_key_state'); if (b) b.textContent = on ? 'Key saved on this device only.' : 'Add a Google Solar key in Settings to ballpark real roofs. The sample roof still works.';
+    var b = $('solar_key_state'); if (b) b.textContent = device ? 'Key saved on this device only.' : (on ? 'Using the site Solar key. Save one here to override it on this phone.' : none);
   }
   window.__paintSolarKey = paintKey;
 
@@ -312,13 +321,26 @@
     if (status === 400 || status === 403) return 'Google did not accept this key. Enable the Solar API for it, then save the key again. ' + (msg ? '(' + msg.slice(0, 140) + ')' : '');
     return 'Google Solar did not answer (HTTP ' + status + '). You can still preview the sample roof.';
   }
+  function solarFetch(url, opts) {
+    var kind = Lgc.classifySolarCall(url);
+    if (kind) {
+      var gate = Lgc.takeSolarQuota(localStorage, kind);
+      if (!gate.ok) {
+        var err = new Error(gate.message);
+        err.solar = true;
+        err.cap = true;
+        return Promise.reject(err);
+      }
+    }
+    return fetch(url, opts);
+  }
   function fetchSolar(lat, lon, key, mask) {
     var url = 'https://solar.googleapis.com/v1/buildingInsights:findClosest?location.latitude='
       + encodeURIComponent(lat) + '&location.longitude=' + encodeURIComponent(lon)
       + '&requiredQuality=LOW&key=' + encodeURIComponent(key);
     var headers = { Accept: 'application/json' };
     if (mask) headers['X-Goog-FieldMask'] = mask;
-    return fetch(url, { headers: headers }).then(function (r) {
+    return solarFetch(url, { headers: headers }).then(function (r) {
       return r.text().then(function (text) {
         if (r.ok) return JSON.parse(text);
         if (mask && r.status === 400) return fetchSolar(lat, lon, key, '');
@@ -333,6 +355,10 @@
     var key = apiKey();
     if (!key) { say('Add a Google Solar key in Settings to ballpark real roofs. The sample roof still works.', true); $('rm_key').focus(); return; }
     var cached = cacheGet(pin.lat, pin.lon);
+    if (!cached && Lgc.readSolarQuota(localStorage).insights >= Lgc.SOLAR_CAPS.insights) {
+      say(Lgc.SOLAR_CAP_MSG, true);
+      return;
+    }
     say('');
     withProgress(function () {
       if (cached) return cached;
@@ -828,7 +854,7 @@
   };
   $('rm_go').onclick = measurePin;
   $('rm_sample').onclick = measureSample;
-  $('rm_keysave').onclick = function () { setKey($('rm_key').value.trim()); $('rm_key').value = ''; say(apiKey() ? 'Key saved on this device.' : 'Key removed.'); };
+  $('rm_keysave').onclick = function () { setKey($('rm_key').value.trim()); $('rm_key').value = ''; say(deviceKey() ? 'Key saved on this device.' : 'Key removed.'); };
   $('rm_keyclear').onclick = function () { setKey(''); $('rm_key').value = ''; say('Key removed from this device.'); };
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && root.classList.contains('on')) {

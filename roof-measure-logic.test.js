@@ -168,4 +168,39 @@ var iced = L.materialTakeoff({ totalSquares: 25.5, eave: 100, rake: 0, ridge: 0,
 assert.strictEqual(iced.iceWater, Math.ceil((30 + 100) / 65));
 assert.strictEqual(L.materialTakeoff({ totalSquares: 0, eave: 0, rake: 0, ridge: 0, hip: 0, valley: 0 }).shingles, 0);
 
+assert.strictEqual(L.resolveSolarKey('  device-key  ', 'config-key'), 'device-key');
+assert.strictEqual(L.resolveSolarKey('', ' config-key '), 'config-key');
+assert.strictEqual(L.resolveSolarKey(null, null), '');
+assert.strictEqual(L.resolveSolarKey('   ', ''), '');
+
+assert.strictEqual(L.classifySolarCall('https://solar.googleapis.com/v1/buildingInsights:findClosest?key=x'), 'insights');
+assert.strictEqual(L.classifySolarCall('https://solar.googleapis.com/v1/dataLayers:get?location.latitude=1'), 'layers');
+assert.strictEqual(L.classifySolarCall('https://solar.googleapis.com/v1/geoTiff:get?id=abc'), '');
+assert.strictEqual(L.classifySolarCall('https://places.googleapis.com/v1/places:autocomplete'), '');
+
+function memStore() {
+  var box = {};
+  return {
+    getItem: function (k) { return Object.prototype.hasOwnProperty.call(box, k) ? box[k] : null; },
+    setItem: function (k, v) { box[k] = String(v); }
+  };
+}
+var dayA = new Date('2026-12-13T05:30:00Z');
+var dayB = new Date('2026-12-13T06:30:00Z');
+assert.strictEqual(L.chicagoDay(dayA), '2026-12-12');
+assert.strictEqual(L.chicagoDay(dayB), '2026-12-13');
+var store = memStore();
+var i;
+for (i = 0; i < 300; i++) assert.strictEqual(L.takeSolarQuota(store, 'insights', dayA).ok, true);
+assert.deepStrictEqual(L.takeSolarQuota(store, 'insights', dayA), { ok: false, message: L.SOLAR_CAP_MSG });
+assert.strictEqual(L.takeSolarQuota(store, 'layers', dayA).ok, true);
+assert.strictEqual(L.readSolarQuota(store, dayA).layers, 1);
+assert.strictEqual(L.readSolarQuota(store, dayB).insights, 0);
+assert.strictEqual(L.takeSolarQuota(store, 'insights', dayB).ok, true);
+var layers = memStore();
+for (i = 0; i < 50; i++) assert.strictEqual(L.takeSolarQuota(layers, 'layers', dayB).ok, true);
+assert.strictEqual(L.takeSolarQuota(layers, 'layers', dayB).ok, false);
+assert.strictEqual(L.takeSolarQuota(layers, 'layers', dayB).message, 'Daily roof-measure limit reached, resets tomorrow');
+assert.strictEqual(L.takeSolarQuota(layers, 'insights', dayB).ok, true);
+
 console.log('roof-measure-logic ok', 'sample sqft', Math.round(sample.areaSqft), 'squares', sample.squares.toFixed(1));
