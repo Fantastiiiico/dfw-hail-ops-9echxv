@@ -5,12 +5,11 @@ var ZOHO = {
   module: 'Leads',
   accountsUrl: '',
   apiUrl: '',
-  sourceFallback: true,
+  sourceFallback: false,
   sourceMap: {
-    'Door Knock': 'Cold Call',
-    'Referral': 'External Referral',
-    'Thumbtack': 'Advertisement',
-    'Nextdoor': 'Advertisement'
+    'Door Knock': 'Door Knock',
+    'Referral': 'Referral',
+    'Nextdoor': 'Nextdoor'
   },
   fields: {
     homeowner_first: 'First_Name',
@@ -30,13 +29,6 @@ var ZOHO = {
     ballpark_low: 'Ballpark_Low',
     ballpark_high: 'Ballpark_High',
     status: 'Look_Phase'
-  },
-  optional: {
-    rep_name: 'Rep_Name',
-    storm_date: 'Storm_Date',
-    hail_size: 'Hail_Size',
-    complexity_key: 'Roof_Complexity',
-    row_id: 'Sheet_Row_ID'
   }
 };
 
@@ -163,13 +155,12 @@ function syncUnsyncedToZoho() {
   var map = headerMap_(sh);
   var values = sh.getDataRange().getValues();
   var token = zohoToken_();
-  var fields = moduleFields_(token);
   for (var r = 1; r < values.length; r++) {
     if (values[r][map.zoho_id]) continue;
     var row = {};
     COLUMNS.forEach(function (name) { row[name] = map[name] == null ? '' : values[r][map[name]]; });
     try {
-      var id = pushZoho_(token, fields, row);
+      var id = pushZoho_(token, row);
       sh.getRange(r + 1, map.zoho_id + 1).setValue(id);
       sh.getRange(r + 1, map.zoho_synced_at + 1).setValue(new Date().toISOString());
       if (map.sync_error != null) sh.getRange(r + 1, map.sync_error + 1).setValue('');
@@ -214,19 +205,44 @@ function zohoFetch_(token, method, path, payload) {
   return body;
 }
 
-function moduleFields_(token) {
-  var module = prop_('ZOHO_MODULE') || ZOHO.module || 'Leads';
-  var cache = CacheService.getScriptCache();
-  var hit = cache.get('zoho-fields-' + module);
-  if (hit) return JSON.parse(hit);
-  var body = zohoFetch_(token, 'get', '/crm/v2/settings/fields?module=' + encodeURIComponent(module));
-  var names = {};
-  (body.fields || []).forEach(function (f) { if (f && f.api_name) names[f.api_name] = true; });
-  cache.put('zoho-fields-' + module, JSON.stringify(names), 21600);
-  return names;
+function digits_(value) { return String(value || '').replace(/\D/g, ''); }
+
+function complexityLabel_(key) {
+  var name = String(key || '').trim();
+  var map = { simple: 'Simple', medium: 'Medium', complex: 'Complex' };
+  if (map[name.toLowerCase()]) return map[name.toLowerCase()];
+  if (name === 'Simple' || name === 'Medium' || name === 'Complex') return name;
+  return '';
 }
 
-function digits_(value) { return String(value || '').replace(/\D/g, ''); }
+function leadSourceForZoho_(source) {
+  var name = String(source || '').trim();
+  if (!name || name === 'Thumbtack') return '';
+  if (ZOHO.sourceFallback && ZOHO.sourceMap[name]) return ZOHO.sourceMap[name];
+  if (name === 'Door Knock' || name === 'Referral' || name === 'Nextdoor') return name;
+  return '';
+}
+
+function varroBlock_(row) {
+  var lines = [];
+  if (row.rep_name) lines.push('Rep: ' + row.rep_name);
+  if (row.storm_date) lines.push('Storm Date: ' + row.storm_date);
+  if (row.hail_size !== '' && row.hail_size != null) lines.push('Hail Size: ' + row.hail_size);
+  var roof = complexityLabel_(row.complexity_key);
+  if (roof) lines.push('Roof Complexity: ' + roof);
+  if (row.row_id) lines.push('Sheet Row ID: ' + row.row_id);
+  if (!lines.length) return '';
+  return '[Varro]\n' + lines.join('\n') + '\n[/Varro]';
+}
+
+function mergeVarroBlock_(existing, block) {
+  var text = String(existing || '').replace(/\s+$/, '');
+  if (!block) return text;
+  var re = /\[Varro\][\s\S]*?\[\/Varro\]/;
+  if (re.test(text)) return text.replace(re, block);
+  if (!text) return block;
+  return text + '\n\n' + block;
+}
 
 function findExisting_(token, module, row) {
   var phone = digits_(row.phone);
@@ -239,7 +255,9 @@ function findExisting_(token, module, row) {
   if (row.street && row.zip) {
     var street = String(row.street).replace(/[(),]/g, ' ');
     found = search_(token, module, '((Street:equals:' + street + ')and(Zip_Code:equals:' + row.zip + '))');
+    if (found) return found;
   }
+  if (row.row_id) found = searchWord_(token, module, 'Sheet Row ID: ' + row.row_id);
   return found || '';
 }
 
@@ -257,55 +275,67 @@ function search_(token, module, criteria) {
   return row && row.id ? String(row.id) : '';
 }
 
-function pushZoho_(token, fieldNames, row) {
-  var module = prop_('ZOHO_MODULE') || ZOHO.module || 'Leads';
-  var existing = findExisting_(token, module, row);
-  if (existing) return existing;
+function searchWord_(token, module, word) {
+  var api = prop_('ZOHO_API_URL') || ZOHO.apiUrl || 'https://www.zohoapis.com';
+  var url = api + '/crm/v2/' + encodeURIComponent(module) + '/search?word=' + encodeURIComponent(word);
+  var res = UrlFetchApp.fetch(url, {
+    method: 'get',
+    headers: { Authorization: 'Zoho-oauthtoken ' + token },
+    muteHttpExceptions: true
+  });
+  if (res.getResponseCode() !== 200) return '';
+  var body = JSON.parse(res.getContentText() || '{}');
+  var row = body.data && body.data[0];
+  return row && row.id ? String(row.id) : '';
+}
+
+function getLead_(token, module, id) {
+  var body = zohoFetch_(token, 'get', '/crm/v2/' + encodeURIComponent(module) + '/' + encodeURIComponent(id));
+  return (body.data && body.data[0]) || {};
+}
+
+function zohoData_(row, description) {
   var data = {};
-  function put(apiName, value, optional) {
+  function put(apiName, value) {
     if (value == null || value === '') return;
-    if (optional && !fieldNames[apiName]) return;
-    if (!optional && fieldNames[apiName] === false) return;
     data[apiName] = value;
   }
-  var source = row.lead_source || 'Other';
-  if (ZOHO.sourceFallback !== false && ZOHO.sourceMap[source]) source = ZOHO.sourceMap[source];
   var last = row.homeowner_last || row.street || 'Homeowner';
-  put(ZOHO.fields.homeowner_first, row.homeowner_first, false);
-  put(ZOHO.fields.homeowner_last, last, false);
-  put(ZOHO.fields.street, row.street, false);
-  put(ZOHO.fields.street_again, row.street, false);
-  put(ZOHO.fields.city, row.city, false);
-  put(ZOHO.fields.state, row.state, false);
-  put(ZOHO.fields.zip, row.zip, false);
-  put(ZOHO.fields.phone, row.phone, false);
-  put(ZOHO.fields.email, row.email, false);
-  put(ZOHO.fields.lead_source, source, false);
-  put(ZOHO.fields.notes, describe_(row), false);
-  put(ZOHO.fields.pay_path, row.pay_path, false);
-  put(ZOHO.fields.roof_squares_low, row.roof_squares_low, false);
-  put(ZOHO.fields.roof_squares_high, row.roof_squares_high, false);
-  put(ZOHO.fields.ballpark_low, row.ballpark_low, false);
-  put(ZOHO.fields.ballpark_high, row.ballpark_high, false);
-  put(ZOHO.fields.status, row.status, false);
-  put(ZOHO.optional.rep_name, row.rep_name, true);
-  put(ZOHO.optional.storm_date, row.storm_date, true);
-  put(ZOHO.optional.hail_size, row.hail_size, true);
-  put(ZOHO.optional.complexity_key, row.complexity_key, true);
-  put(ZOHO.optional.row_id, row.row_id, true);
+  put(ZOHO.fields.homeowner_first, row.homeowner_first);
+  put(ZOHO.fields.homeowner_last, last);
+  put(ZOHO.fields.street, row.street);
+  put(ZOHO.fields.street_again, row.street);
+  put(ZOHO.fields.city, row.city);
+  put(ZOHO.fields.state, row.state);
+  put(ZOHO.fields.zip, row.zip);
+  put(ZOHO.fields.phone, row.phone);
+  put(ZOHO.fields.email, row.email);
+  put(ZOHO.fields.lead_source, leadSourceForZoho_(row.lead_source));
+  put(ZOHO.fields.notes, description);
+  put(ZOHO.fields.pay_path, row.pay_path);
+  put(ZOHO.fields.roof_squares_low, row.roof_squares_low);
+  put(ZOHO.fields.roof_squares_high, row.roof_squares_high);
+  put(ZOHO.fields.ballpark_low, row.ballpark_low);
+  put(ZOHO.fields.ballpark_high, row.ballpark_high);
+  put(ZOHO.fields.status, row.status);
+  return data;
+}
+
+function pushZoho_(token, row) {
+  var module = prop_('ZOHO_MODULE') || ZOHO.module || 'Leads';
+  var existing = findExisting_(token, module, row);
+  var prior = '';
+  if (existing) prior = getLead_(token, module, existing).Description || '';
+  else prior = row.notes || '';
+  var data = zohoData_(row, mergeVarroBlock_(prior, varroBlock_(row)));
+  if (existing) {
+    data.id = existing;
+    zohoFetch_(token, 'put', '/crm/v2/' + encodeURIComponent(module), { data: [data] });
+    return existing;
+  }
   var body = zohoFetch_(token, 'post', '/crm/v2/' + encodeURIComponent(module), { data: [data] });
   var made = body.data && body.data[0];
   var id = made && made.details && made.details.id;
   if (!id) throw new Error((made && made.message) || 'Zoho did not return an id.');
   return String(id);
-}
-
-function describe_(row) {
-  return [
-    row.notes || '',
-    row.rep_name ? ('Rep: ' + row.rep_name) : '',
-    row.storm_date ? ('Storm: ' + row.storm_date) : '',
-    row.hail_size ? ('Hail: ' + row.hail_size) : '',
-    row.complexity_key ? ('Roof: ' + row.complexity_key) : ''
-  ].filter(function (s) { return s; }).join('\n');
 }
