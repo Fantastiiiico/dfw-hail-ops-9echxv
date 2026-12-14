@@ -182,6 +182,34 @@
     if (up < down || up === down) return n + up;
     return n - down;
   }
+  var COMPLEXITY_CHOICES = {
+    simple: { id: 'simple', label: 'Simple', hint: '1-2 slopes, gable', waste: 10 },
+    medium: { id: 'medium', label: 'Medium', hint: 'Hips, a few valleys', waste: 15 },
+    complex: { id: 'complex', label: 'Complex', hint: 'Many valleys, dormers, steep', waste: 20 }
+  };
+  function complexityQuote(o) {
+    o = o || {};
+    var choice = COMPLEXITY_CHOICES[o.complexity] || COMPLEXITY_CHOICES.medium;
+    var sqft = num(o.sqft);
+    var squaresLow = sqft / 100;
+    var squaresHigh = squaresAt(sqft, choice.waste);
+    var steep = !!o.steep;
+    var story = !!o.story;
+    var low = ballpark({ squares: squaresHigh, rate: num(o.rateLow), steep: steep, story: story }).total;
+    var high = ballpark({ squares: squaresHigh, rate: num(o.rateHigh), steep: steep, story: story }).total;
+    if (low > high) { var swap = low; low = high; high = swap; }
+    return {
+      complexityKey: choice.id,
+      label: choice.label,
+      hint: choice.hint,
+      wastePct: choice.waste,
+      squaresLow: squaresLow,
+      squaresHigh: squaresHigh,
+      ballparkLow: low,
+      ballparkHigh: high,
+      note: 'Ballpark only - final measurement after signing.'
+    };
+  }
   function ballpark(o) {
     o = o || {};
     var squares = num(o.squares);
@@ -478,6 +506,8 @@
     STORY_ADDER: STORY_ADDER,
     roundEnd7: roundEnd7,
     ballpark: ballpark,
+    COMPLEXITY_CHOICES: COMPLEXITY_CHOICES,
+    complexityQuote: complexityQuote,
     materialTakeoff: materialTakeoff,
     polyArea: polyArea,
     polyPerim: polyPerim,

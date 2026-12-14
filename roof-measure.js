@@ -409,7 +409,7 @@
   function saveRates() {
     var r = {
       good: +$('rm_rate_good').value,
-      better: +$('rm_rate_better').value,
+      better: +($('rm_rate_better') ? $('rm_rate_better').value : 0),
       best: +$('rm_rate_best').value
     };
     try { localStorage.setItem(RATE_KEY, JSON.stringify(r)); } catch (e) {}
@@ -419,21 +419,23 @@
     var rates = loadRates();
     var steep = pitchNum(rep.pitchLabel) >= 8;
     var story = rep.stories >= 2;
-    var wasteOpts = [0, 7, 10, 11, 12, 15].map(function (p) {
-      return '<option value="' + p + '"' + (p === 10 ? ' selected' : '') + '>' + p + '%</option>';
+    var choices = Lgc.COMPLEXITY_CHOICES;
+    var choiceBtns = ['simple', 'medium', 'complex'].map(function (id) {
+      var c = choices[id];
+      return '<button type="button" data-cx="' + id + '"' + (id === 'medium' ? ' class="on"' : '') + '>' + c.label + '<small>' + c.waste + '% · ' + c.hint + '</small></button>';
     }).join('');
     return '<section class="rm-card" id="rm_calc"><h3>Quick estimate</h3>'
       + '<div class="rm-modes" role="tablist"><button type="button" class="on" data-mode="ball">Ballpark</button><button type="button" data-mode="take">Material Takeoff</button></div>'
-      + '<div id="rm_ball"><p class="rm-sub">Squares with waste, times the $/sq you set. Steep is +' + Math.round(Lgc.STEEP_ADDER * 100) + '% and 2-story is +' + Math.round(Lgc.STORY_ADDER * 100) + '% when checked. Totals are rounded to end in 7.</p>'
-      + '<label class="rm-sub">Waste <select class="rm-wastepick" id="rm_waste">' + wasteOpts + '</select></label>'
+      + '<div id="rm_ball"><p class="rm-sub">Pick the roof by eye. Waste is added to the Solar squares. Steep is +' + Math.round(Lgc.STEEP_ADDER * 100) + '% and 2-story is +' + Math.round(Lgc.STORY_ADDER * 100) + '% when checked.</p>'
+      + '<div class="rm-complex" role="group" aria-label="Roof complexity">' + choiceBtns + '</div>'
       + '<p class="rm-sub" id="rm_sqline"></p>'
+      + '<p class="rm-range" id="rm_range">—</p>'
       + '<div class="rm-togs"><label><input type="checkbox" id="rm_steep"' + (steep ? ' checked' : '') + '> Steep pitch (8/12+)</label>'
       + '<label><input type="checkbox" id="rm_story"' + (story ? ' checked' : '') + '> 2-story</label></div>'
       + '<div class="rm-prices">'
-      + priceRow('good', 'Good', 'IKO Dynasty', rates.good)
-      + priceRow('better', 'Better', 'IKO Nordic', rates.better)
-      + priceRow('best', 'Best', 'IKO Designer / Armourshake', rates.best)
-      + '</div><p class="rm-sub">Ballpark only — not a binding quote or material order.</p></div>'
+      + priceRow('good', 'Good', 'Low rate', rates.good)
+      + priceRow('best', 'Best', 'High rate', rates.best)
+      + '</div><p class="rm-sub" id="rm_ballnote">Ballpark only - final measurement after signing.</p></div>'
       + '<div id="rm_take" hidden><p class="rm-sub">For ordering from a verified Roofr or EagleView report. Google Solar gives roof area and pitch. Edge lengths come from that verified report before materials are ordered.</p>'
       + '<div class="rm-grid">'
       + numField('rm_tsq', 'Total squares (w/ waste)', '')
@@ -454,7 +456,7 @@
       + '</div></section>';
   }
   function priceRow(id, tier, name, rate) {
-    return '<div class="rm-price"><div class="tier">' + tier + ' · ' + name + '</div><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:4px"><b class="amt" id="rm_amt_' + id + '">—</b>'
+    return '<div class="rm-price"><div class="tier">' + tier + ' · ' + name + '</div><div style="display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-top:4px">'
       + '<label class="rm-sub">$/sq <input id="rm_rate_' + id + '" type="number" min="0" step="1" inputmode="decimal" value="' + rate + '"></label></div></div>';
   }
   function numField(id, label, val) {
@@ -462,20 +464,32 @@
   }
   function wireEstimate(rep) {
     var takeoffEdited = false;
-    function squaresNow() {
-      var waste = +$('rm_waste').value;
-      return Lgc.squaresAt(rep.areaSqft, waste);
-    }
+    var complexity = 'medium';
     function paintBall() {
-      var sq = squaresNow();
-      var steep = $('rm_steep').checked, story = $('rm_story').checked;
-      $('rm_sqline').textContent = Lgc.fmtNum(sq, 1) + ' squares with ' + $('rm_waste').value + '% waste';
-      ['good', 'better', 'best'].forEach(function (id) {
-        var b = Lgc.ballpark({ squares: sq, rate: +$('rm_rate_' + id).value, steep: steep, story: story });
-        $('rm_amt_' + id).textContent = money(b.total);
+      var quote = Lgc.complexityQuote({
+        complexity: complexity,
+        sqft: rep.areaSqft,
+        rateLow: +$('rm_rate_good').value,
+        rateHigh: +$('rm_rate_best').value,
+        steep: $('rm_steep').checked,
+        story: $('rm_story').checked
       });
-      if (!takeoffEdited) $('rm_tsq').value = String(Math.round(sq * 100) / 100);
+      $('rm_sqline').textContent = Lgc.fmtNum(quote.squaresLow, 1) + '–' + Lgc.fmtNum(quote.squaresHigh, 1) + ' squares · ' + quote.wastePct + '% waste';
+      $('rm_range').textContent = money(quote.ballparkLow) + '–' + money(quote.ballparkHigh);
+      $('rm_ballnote').textContent = quote.note;
+      if (!takeoffEdited) $('rm_tsq').value = String(Math.round(quote.squaresHigh * 100) / 100);
       saveRates();
+      try {
+        localStorage.setItem('varro_ballpark_v1', JSON.stringify({
+          address: rep.address || '',
+          lat: rep.lat, lon: rep.lon,
+          complexity_key: quote.complexityKey,
+          roof_squares_low: Math.round(quote.squaresLow * 10) / 10,
+          roof_squares_high: Math.round(quote.squaresHigh * 10) / 10,
+          ballpark_low: quote.ballparkLow,
+          ballpark_high: quote.ballparkHigh
+        }));
+      } catch (e) {}
     }
     function readTake() {
       return Lgc.materialTakeoff({
@@ -530,9 +544,16 @@
         $('rm_calc').querySelectorAll('[data-mode]').forEach(function (x) { x.classList.toggle('on', x === b); });
       };
     });
-    ['rm_waste', 'rm_steep', 'rm_story', 'rm_rate_good', 'rm_rate_better', 'rm_rate_best'].forEach(function (id) {
+    ['rm_steep', 'rm_story', 'rm_rate_good', 'rm_rate_best'].forEach(function (id) {
       $(id).addEventListener('input', paintBall);
       $(id).addEventListener('change', paintBall);
+    });
+    $('rm_calc').querySelectorAll('[data-cx]').forEach(function (b) {
+      b.onclick = function () {
+        complexity = b.getAttribute('data-cx');
+        $('rm_calc').querySelectorAll('[data-cx]').forEach(function (x) { x.classList.toggle('on', x === b); });
+        paintBall();
+      };
     });
     ['rm_tsq', 'rm_eave', 'rm_rake', 'rm_ridge', 'rm_hip', 'rm_valley', 'rm_flash', 'rm_boots', 'rm_deck', 'rm_ice'].forEach(function (id) {
       $(id).addEventListener('input', function () {
