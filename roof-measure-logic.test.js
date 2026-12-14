@@ -168,6 +168,19 @@ var iced = L.materialTakeoff({ totalSquares: 25.5, eave: 100, rake: 0, ridge: 0,
 assert.strictEqual(iced.iceWater, Math.ceil((30 + 100) / 65));
 assert.strictEqual(L.materialTakeoff({ totalSquares: 0, eave: 0, rake: 0, ridge: 0, hip: 0, valley: 0 }).shingles, 0);
 
+var simple = L.complexityQuote({ complexity: 'simple', sqft: 1000, rateLow: 400, rateHigh: 600 });
+var medium = L.complexityQuote({ complexity: 'medium', sqft: 1000, rateLow: 400, rateHigh: 600 });
+var complex = L.complexityQuote({ complexity: 'complex', sqft: 1000, rateLow: 400, rateHigh: 600 });
+assert.strictEqual(simple.wastePct, 10);
+assert.strictEqual(medium.wastePct, 15);
+assert.strictEqual(complex.wastePct, 20);
+assert.strictEqual(simple.complexityKey, 'simple');
+assert.ok(simple.squaresHigh > simple.squaresLow);
+assert.ok(simple.ballparkHigh > simple.ballparkLow);
+assert.ok(complex.squaresHigh > medium.squaresHigh);
+assert.strictEqual(medium.note, 'Ballpark only - final measurement after signing.');
+assert.ok(String(medium.ballparkLow).indexOf('–') < 0);
+
 assert.strictEqual(L.resolveSolarKey('  device-key  ', 'config-key'), 'device-key');
 assert.strictEqual(L.resolveSolarKey('', ' config-key '), 'config-key');
 assert.strictEqual(L.resolveSolarKey(null, null), '');

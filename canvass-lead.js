@@ -38,7 +38,7 @@
     '#cv_lead .row button{flex:1;min-height:52px;border-radius:12px;border:0;font-weight:800;font-size:16px}' +
     '#cv_lead .yes{background:#15803d;color:#fff}#cv_lead .no{background:#fff;color:#1c1917;border:1px solid #e7e5e4}' +
     '#cv_intake label{display:block;font-size:12px;font-weight:700;margin:8px 0 4px}' +
-    '#cv_intake input,#cv_intake textarea{width:100%;box-sizing:border-box;min-height:44px;border:1px solid #e7e5e4;border-radius:12px;padding:8px;font:16px inherit}' +
+    '#cv_intake input,#cv_intake textarea,#cv_intake select{width:100%;box-sizing:border-box;min-height:48px;border:1px solid #e7e5e4;border-radius:12px;padding:8px;font:16px inherit;background:#fff}' +
     '.lead-card{background:#fff;border:1px solid #eee;border-radius:16px;padding:12px;margin:0 0 10px}' +
     '.lead-card .tag{display:inline-block;border-radius:999px;padding:2px 8px;font-size:12px;font-weight:800;background:#f5f5f4}' +
     '.cv-dnk{background:#1c1917;color:#fff;border:0;font-weight:800;font-size:11px}';
@@ -57,18 +57,29 @@
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
   }
+  function fullLead(card) {
+    if (!card) return null;
+    var id = card.rowId || card.id;
+    var boxed = window.LeadOutbox && LeadOutbox.get(id);
+    if (boxed) return boxed;
+    var live = window.LeadSync && LeadSync.live(id);
+    return live || card;
+  }
   function syncWord(l) {
-    if (!l || l.sync === 'synced') return 'Synced';
-    if (l.syncError === 'not_configured' || l.sync === 'pending') return 'Pending sync';
-    return 'Sync error';
+    if (window.LeadSync && !LeadSync.configured()) return 'Lead backend not set up';
+    if (!l || l.sync === 'synced') return 'saved to Varro';
+    return 'waiting to sync';
   }
   function leads() { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { return []; } }
   function saveLeads(list) { try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) {} paintChips(); }
   function putLead(lead) {
-    var list = leads().filter(function (l) { return l.id !== lead.id; });
-    list.unshift(lead);
+    var card = window.LeadPrivacy ? LeadPrivacy.localCard(lead) : lead;
+    if (card.sync !== 'synced' && window.LeadOutbox) LeadOutbox.put(lead);
+    if (card.sync === 'synced' && window.LeadOutbox) LeadOutbox.remove(card.rowId);
+    var list = leads().filter(function (l) { return l.id !== card.id && l.rowId !== card.rowId; });
+    list.unshift(card);
     saveLeads(list);
-    return lead;
+    return card;
   }
   function leadFor(key) {
     var list = leads();
@@ -84,9 +95,10 @@
   function paintChips() {
     var g = $('cv_gps'), s = $('cv_sync'), r = $('cv_retry');
     if (g) { g.textContent = gpsOn ? 'GPS live' : 'GPS off'; g.className = 'pill' + (gpsOn ? ' live' : ''); }
-    var chip = K.syncChip(leads());
-    if (s) { s.textContent = chip.label; s.className = 'pill' + (chip.id === 'synced' ? ' live' : ' wait'); }
-    if (r) r.hidden = chip.id === 'synced';
+    var waiting = leads().some(function (l) { return l && l.sync !== 'synced'; }) || (window.LeadOutbox && LeadOutbox.all().length > 0);
+    var label = window.LeadSync ? LeadSync.badgeText() : (waiting ? 'waiting to sync' : 'saved to Varro');
+    if (s) { s.textContent = label; s.className = 'pill' + (waiting || label === 'Lead backend not set up' ? ' wait' : ' live'); }
+    if (r) r.hidden = !waiting;
   }
   function watchGps() {
     if (!navigator.geolocation || watchGps.started) { paintChips(); return; }
@@ -99,25 +111,20 @@
   }
 
   function leadAlive(id) { return leads().some(function (l) { return l.id === id; }); }
-  function postLead(lead, event) {
-    var sheet = localStorage.getItem('cvv_sheet_url') || '';
-    var zoho = localStorage.getItem('cvv_zoho_url') || '';
-    function keep(next) { return leadAlive(next.id) ? putLead(next) : next; }
-    if (!sheet && !zoho) return Promise.resolve(keep(K.markSync(lead, { configured: false })));
-    if (navigator.onLine === false) return Promise.resolve(keep(K.markSync(lead, { offline: true })));
-    var body = JSON.stringify(K.leadPayload(lead, event));
-    function send(url) {
-      return fetch(url, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: body });
+  function postLead(lead) {
+    if (window.LeadSync) {
+      return LeadSync.submit(lead).then(function () {
+        paintChips();
+        return lead;
+      });
     }
-    var jobs = [];
-    if (sheet) jobs.push(send(sheet));
-    if (zoho) jobs.push(send(zoho));
-    return Promise.all(jobs).then(function () { return keep(K.markSync(lead, { ok: true })); })
-      .catch(function (e) { return keep(K.markSync(lead, { ok: false, error: (e && e.message) || 'failed' })); });
+    putLead(window.LeadPrivacy ? LeadPrivacy.localCard(lead) : lead);
+    return Promise.resolve(lead);
   }
   function retryAll() {
-    var pending = leads().filter(function (l) { return l.sync !== 'synced'; });
-    pending.forEach(function (l) { postLead(l, l.agreement ? 'agreement_signed' : (l.status === 'needs_intake' ? 'stub' : 'lead')); });
+    var rows = window.LeadOutbox ? LeadOutbox.all() : [];
+    if (!rows.length) rows = leads().filter(function (l) { return l.sync !== 'synced'; });
+    rows.forEach(function (l) { postLead(fullLead(l) || l); });
   }
 
   function install() {
@@ -329,7 +336,7 @@
     var h = CVV.house(activeKey) || {};
     var parcel = ownerCache[activeKey] || {};
     var hail = hailFor(h);
-    return K.makeLead({
+    var lead = K.makeLead({
       id: 'L' + Date.now().toString(36),
       address: h.addr || '',
       lat: h.lat, lon: h.lon,
@@ -345,8 +352,14 @@
       ownerSource: parcel.source || '',
       notes: h.note || '',
       hail: hail.available ? hail : null,
-      gps: lastFix
+      gps: lastFix,
+      leadSource: 'Door Knock',
+      payPath: 'Undecided'
     }, mode);
+    lead.leadSource = 'Door Knock';
+    lead.payPath = 'Undecided';
+    if (window.LeadPrivacy) LeadPrivacy.ensureRowId(lead);
+    return lead;
   }
   function saveStub() {
     var lead = baseLead('stub');
@@ -363,32 +376,34 @@
     var parcel = ownerCache[activeKey] || {};
     var name = K.ownerDisplay(parcel.owner) === 'Unavailable' ? '' : (parcel.owner || '');
     var card = $('cv_lead_card');
+    var sources = (window.LeadPrivacy ? LeadPrivacy.SOURCES : ['Door Knock']).map(function (s) {
+      return '<option' + (s === 'Door Knock' ? ' selected' : '') + '>' + esc(s) + '</option>';
+    }).join('');
+    var pays = (window.LeadPrivacy ? LeadPrivacy.PAY : ['Undecided']).map(function (s) {
+      return '<option' + (s === 'Undecided' ? ' selected' : '') + '>' + esc(s) + '</option>';
+    }).join('');
     card.innerHTML = '<h3>Intake</h3><div id="cv_intake"><label for="cv_in_name">Homeowner name</label><input id="cv_in_name" value="' + esc(name) + '">' +
-      '<label for="cv_in_phone">Phone</label><input id="cv_in_phone" type="tel">' +
+      '<label for="cv_in_phone">Phone</label><input id="cv_in_phone" type="tel" inputmode="tel">' +
       '<label for="cv_in_email">Email</label><input id="cv_in_email" type="email">' +
+      '<label for="cv_in_source">Lead source</label><select id="cv_in_source">' + sources + '</select>' +
+      '<label for="cv_in_pay">Insurance or cash</label><select id="cv_in_pay">' + pays + '</select>' +
       '<label for="cv_in_notes">Roof / damage notes</label><textarea id="cv_in_notes">' + esc(h.note || '') + '</textarea>' +
-      '<label for="cv_in_photo">Photo</label><input id="cv_in_photo" type="file" accept="image/*" capture="environment">' +
       '<div class="row"><button type="button" class="no" id="cv_in_cancel">Back</button><button type="button" class="yes" id="cv_in_save">Save intake</button></div></div>';
     $('cv_in_cancel').onclick = askLead;
     $('cv_in_save').onclick = function () {
-      var file = $('cv_in_photo').files && $('cv_in_photo').files[0];
       var form = { homeowner: $('cv_in_name').value, phone: $('cv_in_phone').value, email: $('cv_in_email').value, notes: $('cv_in_notes').value, at: Date.now() };
-      function done(photo) {
-        if (photo) form.photo = photo;
-        var lead = K.completeIntake(baseLead('full'), form);
-        putLead(lead);
-        if (window.CVV && CVV.tagLead) CVV.tagLead(lead.id);
-        postLead(lead, 'lead');
-        phase = 'idle';
-        card.innerHTML = '<h3>Intake saved</h3><p class="mu">' + esc(lead.address || 'This house') + '</p><div class="row"><button type="button" class="no" id="cv_in_next">Next house</button><button type="button" class="yes" id="cv_in_agree">Service Agreement</button></div>';
+      var lead = K.completeIntake(baseLead('full'), form);
+      lead.leadSource = $('cv_in_source').value;
+      lead.payPath = $('cv_in_pay').value;
+      putLead(lead);
+      if (window.CVV && CVV.tagLead) CVV.tagLead(lead.id);
+      postLead(lead, 'lead').then(function () {
+        var msg = window.LeadSync ? LeadSync.badgeText() : 'waiting to sync';
+        card.innerHTML = '<h3>Intake saved</h3><p class="mu">' + esc(lead.address || 'This house') + '</p><p class="mu" id="cv_sync_badge">' + esc(msg) + '</p><div class="row"><button type="button" class="no" id="cv_in_next">Next house</button><button type="button" class="yes" id="cv_in_agree">Service Agreement</button></div>';
         $('cv_in_next').onclick = function () { closeLead(); advance(); };
         $('cv_in_agree').onclick = function () { closeLead(); openAgreement(activeKey); };
-      }
-      if (!file) { done(''); return; }
-      var reader = new FileReader();
-      reader.onload = function () { done(String(reader.result || '').slice(0, 400000)); };
-      reader.onerror = function () { done(''); };
-      reader.readAsDataURL(file);
+      });
+      phase = 'idle';
     };
   }
   function advance() {
@@ -462,7 +477,7 @@
     if (rest.length) {
       h += '<div class="lead-card"><b>Leads</b></div>';
       rest.slice(0, 12).forEach(function (l) {
-        h += '<article class="lead-card"><b>' + esc(l.address || 'Address unavailable') + '</b><div class="mu">' + esc(l.homeowner || 'Name unavailable') + ' · ' + esc(syncWord(l)) + (l.agreement ? ' · agreement ' + esc(l.agreement.id) : '') + '</div>' +
+        h += '<article class="lead-card"><b>' + esc(l.address || 'Address unavailable') + '</b><div class="mu">' + esc(syncWord(l)) + '</div>' +
           '<button type="button" class="bb alt" data-act="agree" data-id="' + esc(l.id) + '" style="margin-top:8px">Service Agreement</button>' +
           (l.sync !== 'synced' ? '<button type="button" class="bb alt" data-act="retry" data-id="' + esc(l.id) + '" style="margin-top:8px">Retry sync</button>' : '') +
           '</article>';
@@ -478,7 +493,7 @@
         var lead = leads().filter(function (l) { return l.id === id; })[0];
         if (!lead) return;
         var act = b.getAttribute('data-act');
-        if (act === 'retry') { postLead(lead, 'lead'); b.textContent = 'Sending…'; return; }
+        if (act === 'retry') { postLead(fullLead(lead) || lead); b.textContent = 'Sending…'; return; }
         if (act === 'agree') {
           if (!window.ServiceAgreement) return;
           ServiceAgreement.open({
