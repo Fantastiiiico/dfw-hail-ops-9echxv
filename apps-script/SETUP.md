@@ -90,6 +90,8 @@ The script looks for an existing Zoho lead in this order: phone (digits only), t
 
 Lead Source is sent only as **Door Knock**, **Referral**, or **Nextdoor**. Those are the picklist values in Zoho. `sourceFallback` is off, so the script does not rename them. Thumbtack is never sent.
 
+Pay path is sent to Zoho as **Insurance Claim** or **Cash Bid**. Undecided is left blank. A new lead starts at Look Phase **Lead**. An existing lead keeps its current phase.
+
 Rep name, storm date, hail size, roof complexity, and the sheet row id are written into the standard Description field, between `[Varro]` and `[/Varro]`. You do not create custom fields. If someone typed other notes in Description, the next sync replaces only that block and leaves the rest of the text.
 
 ## 7. Turn on the 15-minute Zoho run

@@ -223,6 +223,23 @@ function leadSourceForZoho_(source) {
   return '';
 }
 
+// Zoho picklists are exact. Pay_Path takes Insurance Claim or Cash Bid. Anything else (Undecided) is left out.
+function payPathForZoho_(value) {
+  var name = String(value || '').trim().toLowerCase();
+  if (name === 'insurance' || name === 'insurance claim') return 'Insurance Claim';
+  if (name === 'cash' || name === 'cash bid') return 'Cash Bid';
+  return '';
+}
+
+// The phone sends complete or needs_intake. Zoho Look_Phase is a different list, so a new lead starts at Lead.
+// An existing lead keeps whatever phase it is already in.
+function lookPhaseForZoho_(value, isNew) {
+  var allowed = ['Lead', 'Contacted', 'Look booked', 'Look done', 'Estimate', 'Collect'];
+  var name = String(value || '').trim();
+  for (var i = 0; i < allowed.length; i++) { if (allowed[i].toLowerCase() === name.toLowerCase()) return allowed[i]; }
+  return isNew ? 'Lead' : '';
+}
+
 function varroBlock_(row) {
   var lines = [];
   if (row.rep_name) lines.push('Rep: ' + row.rep_name);
@@ -294,7 +311,7 @@ function getLead_(token, module, id) {
   return (body.data && body.data[0]) || {};
 }
 
-function zohoData_(row, description) {
+function zohoData_(row, description, isNew) {
   var data = {};
   function put(apiName, value) {
     if (value == null || value === '') return;
@@ -312,12 +329,12 @@ function zohoData_(row, description) {
   put(ZOHO.fields.email, row.email);
   put(ZOHO.fields.lead_source, leadSourceForZoho_(row.lead_source));
   put(ZOHO.fields.notes, description);
-  put(ZOHO.fields.pay_path, row.pay_path);
+  put(ZOHO.fields.pay_path, payPathForZoho_(row.pay_path));
   put(ZOHO.fields.roof_squares_low, row.roof_squares_low);
   put(ZOHO.fields.roof_squares_high, row.roof_squares_high);
   put(ZOHO.fields.ballpark_low, row.ballpark_low);
   put(ZOHO.fields.ballpark_high, row.ballpark_high);
-  put(ZOHO.fields.status, row.status);
+  put(ZOHO.fields.status, lookPhaseForZoho_(row.status, isNew));
   return data;
 }
 
@@ -327,7 +344,7 @@ function pushZoho_(token, row) {
   var prior = '';
   if (existing) prior = getLead_(token, module, existing).Description || '';
   else prior = row.notes || '';
-  var data = zohoData_(row, mergeVarroBlock_(prior, varroBlock_(row)));
+  var data = zohoData_(row, mergeVarroBlock_(prior, varroBlock_(row)), !existing);
   if (existing) {
     data.id = existing;
     zohoFetch_(token, 'put', '/crm/v2/' + encodeURIComponent(module), { data: [data] });
