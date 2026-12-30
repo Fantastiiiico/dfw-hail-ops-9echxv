@@ -29,7 +29,7 @@
     + '<div class="rm-actions"><button type="button" class="rm-btn ghost" id="rm_loc">Current location</button><button type="button" class="rm-btn go" id="rm_go">Measure</button></div>'
     + '<p class="rm-msg" id="rm_msg"></p></div>'
     + '<button type="button" class="rm-btn navy wide" id="rm_sample">Preview sample roof</button>'
-    + '<p class="rm-sub">Sample mode draws a full report, 2D and 3D views, and a PDF with no API key.</p>'
+    + '<p class="rm-sub">Sample mode draws a full report, 2D and 3D views, and a proposal PDF with no API key.</p>'
     + '<div class="rm-card" id="rm_keybox"><h3>Google Solar API key</h3><p class="rm-sub" id="rm_keystate"></p>'
     + '<input class="rm-key" id="rm_key" type="password" autocomplete="off" spellcheck="false" placeholder="Paste key. Stored on this device only.">'
     + '<div class="rm-row" style="margin-top:8px"><button type="button" class="rm-btn go" id="rm_keysave">Save key</button><button type="button" class="rm-btn ghost" id="rm_keyclear">Remove</button></div></div>'
@@ -617,7 +617,7 @@
     renderFacets();
     showScreen('report');
     wireEstimate(rep);
-    $('rm_pdf').onclick = printReport;
+    $('rm_pdf').onclick = openProposal;
     $('rm_again').onclick = function () { showScreen('home'); };
     $('rm_full').onclick = function () {
       var stage = $('rm_stage');
@@ -849,13 +849,25 @@
     if (clr) clr.onclick = function () { writeJson(HIST, []); renderHistory(); };
   }
 
-  function printReport() {
+  function openProposal() {
     if (!report) return;
-    document.body.classList.add('rm-print');
-    draw2d();
-    var done = function () { document.body.classList.remove('rm-print'); window.removeEventListener('afterprint', done); };
-    window.addEventListener('afterprint', done);
-    window.print();
+    if (!window.ProposalEstimate) return;
+    var here = window.CurrentProperty && CurrentProperty.get();
+    var lead = null;
+    try {
+      var leads = JSON.parse(localStorage.getItem('cvv_leads_v1') || '[]');
+      var addr = String(report.address || '').toLowerCase();
+      for (var i = 0; i < leads.length; i++) {
+        if (leads[i] && String(leads[i].address || '').toLowerCase() === addr) { lead = leads[i]; break; }
+      }
+    } catch (e) { lead = null; }
+    ProposalEstimate.open({
+      report: report,
+      address: report.address || (here && here.address) || '',
+      ownerName: (here && here.owner) || '',
+      lead: lead || {},
+      repName: (function () { try { return localStorage.getItem('cvv_rep') || ''; } catch (e) { return ''; } })()
+    });
   }
 
   $('rm_close').onclick = close;

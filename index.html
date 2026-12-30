@@ -743,6 +743,8 @@ document.head.appendChild(css);
 <script src='lead-sync.js'></script>
 <script src='service-agreement-logic.js'></script>
 <script src='pdf-lite.js'></script>
+<script src='proposal-fonts.js'></script>
+<script src='proposal-estimate-logic.js'></script>
 <script>/* 2026-11-02b: 8 door outcomes + per-knock log (time, phone GPS) in localStorage + Google Sheet sync (Apps Script URL in Settings).
    2026-11-02 Canvass view + Daily Summary. Address search (Photon/OSM) or GPS -> Leaflet street map with OpenStreetMap
    building footprints + address points (Overpass API). Tap a house -> Notes box (250 chars) -> speech bubble
@@ -993,6 +995,7 @@ window.CVV={open:openC,close:closeC,_ans:ans,undo:doUndo,_cur:function(){return 
 </script>
 <script src='canvass-lead.js'></script>
 <script src='service-agreement.js'></script>
+<script src='proposal-estimate.js'></script>
 <script>/* 2026-10-07b phone app (build_phone_map.py inlines this after addr_search.js). Globals from the build: PTS, AR, HIST, W, BUILT.
    Rules kept: days-left colors (green>=180, amber 90-179, orange 30-89, red 0-29, gray expired); FACT = 2+ distinct ground
    reports within 3 mi or a FACT canvass area that day; radar/MESH alone = POSSIBLE, never confirmed. Knock lists = 365 days
