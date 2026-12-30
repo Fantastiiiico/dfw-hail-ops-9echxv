@@ -50,12 +50,24 @@ assert.ok(JSON.stringify(estimated.scope).indexOf('Good') < 0);
 var estimatedPdf = L.build(estimated, { fonts: global.ProposalFonts, logo: jpegFile('./assets/varro-logo.jpg'), defaultPhoto: jpegFile('./assets/illustrative-roof.jpg') });
 assert.ok(estimatedPdf.text.indexOf('$') < 0);
 assert.ok(estimatedPdf.text.indexOf('20257') < 0);
+assert.ok(estimatedPdf.text.indexOf('supplements') < 0);
 assert.ok(estimatedPdf.text.indexOf('Roof size') >= 0);
 assert.ok(estimatedPdf.text.indexOf('Protection and cleanup') >= 0);
 estimated.pricingConfirmed = true;
 var estimatedConfirmed = L.build(estimated, { fonts: global.ProposalFonts });
-assert.ok(estimatedConfirmed.text.indexOf('$20,257.00') >= 0);
+assert.ok(estimatedConfirmed.text.indexOf('$20,257.00 + supplements') >= 0);
+assert.ok(estimatedConfirmed.text.indexOf('$10,128.50 + supplements') < 0);
 assert.ok(estimatedConfirmed.text.indexOf('14807') < 0);
+var sixFigure = L.prefill({
+  lead: lead,
+  report: { address: lead.address, squares: 28.4 },
+  estimate: { squaresHigh: 32.66, wastePct: 15, pitchLabel: '6/12', quoteHigh: 125000, steep: false }
+});
+sixFigure.price = '125000';
+sixFigure.pricingConfirmed = true;
+var sixFigurePdf = L.build(sixFigure, { fonts: global.ProposalFonts });
+assert.ok(sixFigurePdf.text.indexOf('$125,000.00 + supplements') >= 0);
+assert.ok(sixFigurePdf.text.indexOf('$62,500.00 + supplements') < 0);
 assert.ok(estimatedConfirmed.bytes.length > 1000);
 assert.strictEqual(fields.jobType, 'replacement');
 assert.ok(fields.scope.length >= 8);
