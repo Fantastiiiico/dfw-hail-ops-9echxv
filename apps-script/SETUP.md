@@ -72,7 +72,7 @@ Do this in the Zoho account that should receive the leads. US accounts use `acco
 1. Open [Zoho API Console](https://api-console.zoho.com/).
 2. Click **Add client**, then **Self Client**.
 3. Click **Create**. Copy the **Client ID** and **Client Secret** into the script properties.
-4. Open the **Generate Code** tab. Scope: `ZohoCRM.modules.ALL,ZohoCRM.settings.fields.READ`.
+4. Open the **Generate Code** tab. Scope: `ZohoCRM.modules.ALL`.
 5. Set the duration, then click **Create**. Copy the code immediately. It expires quickly.
 6. Exchange the code for a refresh token. On a computer, run this in a terminal, with your real id, secret, and code:
 
@@ -86,11 +86,13 @@ curl -X POST "https://accounts.zoho.com/oauth/v2/token" \
 
 7. From the answer, copy `refresh_token` into the script property `ZOHO_REFRESH_TOKEN`. Do not put the refresh token in the website.
 
-The script looks for an existing Zoho record in this order: phone (digits only), then email, then street plus ZIP. If it finds one, it stores that Zoho id and does not create a second record. If Zoho is down, it writes the error on the sheet row and tries again 15 minutes later. The sheet row is never deleted.
+The script looks for an existing Zoho lead in this order: phone (digits only), then email, then street plus ZIP. It can also match a lead whose Description contains `Sheet Row ID:` and this row's id. When it finds a lead, it updates that record instead of creating another one. If Zoho is down, it writes the error on the sheet row and tries again 15 minutes later. The sheet row is never deleted.
 
-Door Knock, Referral, Thumbtack, and Nextdoor are not on the Zoho Lead Source list today. The script sends Cold Call, External Referral, and Advertisement instead. To send the names as-is after you add them in Zoho, set `sourceFallback` to `false` in the `ZOHO` block at the top of `Code.gs`.
+Lead Source is sent only as **Door Knock**, **Referral**, or **Nextdoor**. Those are the picklist values in Zoho. `sourceFallback` is off, so the script does not rename them. Thumbtack is never sent.
 
-Custom fields `Rep_Name`, `Storm_Date`, `Hail_Size`, `Roof_Complexity`, and `Sheet_Row_ID` are sent only after they exist in Zoho. Until then they are skipped. The note field still includes the rep, storm, hail, and roof choice.
+Pay path is sent to Zoho as **Insurance Claim** or **Cash Bid**. Undecided is left blank. A new lead starts at Look Phase **Lead**. An existing lead keeps its current phase.
+
+Rep name, storm date, hail size, roof complexity, and the sheet row id are written into the standard Description field, between `[Varro]` and `[/Varro]`. You do not create custom fields. If someone typed other notes in Description, the next sync replaces only that block and leaves the rest of the text.
 
 ## 7. Turn on the 15-minute Zoho run
 
