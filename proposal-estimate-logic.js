@@ -380,14 +380,25 @@
     return y - 50;
   }
 
-  function totalBar(ops, y, total) {
+  function confirmedTotalLabel(total) {
+    return moneyText(total) + ' + supplements';
+  }
+  function fitSize(assets, font, text, maxW, start, min) {
+    var size = start;
+    while (size > min && measure(assets, font, text, size) > maxW) size -= 0.5;
+    return size;
+  }
+  function totalBar(ops, y, total, assets) {
     ops.push({ op: 'roundRect', x: 36, y: y - 46, w: 540, h: 50, r: 8, fill: NAVY });
     ops.push({ op: 'text', text: 'Estimate total', x: 50, y: y - 18, size: 12, font: 'playfair', color: WHITE });
     ops.push({ op: 'text', text: 'One turnkey price for materials and labor', x: 50, y: y - 34, size: 8, font: 'lato', color: [209, 213, 219] });
+    var label = total == null ? UNCONFIRMED : confirmedTotalLabel(total);
+    var leftEnd = 50 + measure(assets, 'lato', 'One turnkey price for materials and labor', 8);
+    var size = total == null ? 11 : fitSize(assets, 'playfair', label, 560 - leftEnd - 14, 16, 11);
     ops.push({
       op: 'text',
-      text: total == null ? UNCONFIRMED : moneyText(total),
-      x: 560, y: y - 26, size: total == null ? 11 : 16, font: total == null ? 'latoBold' : 'playfair', color: WHITE, align: 'right'
+      text: label,
+      x: 560, y: y - 26, size: size, font: total == null ? 'latoBold' : 'playfair', color: WHITE, align: 'right'
     });
     return y - 58;
   }
@@ -479,7 +490,7 @@
       y -= 12;
     }
     y -= 6;
-    y = totalBar(page1, y, total);
+    y = totalBar(page1, y, total, assets);
     paymentBoxes(page1, y, total, fields.jobType);
     footer(page1, 1, 2, assets);
 
@@ -496,7 +507,10 @@
     page2.push({ op: 'text', text: sys + ' - ' + job, x: 50, y: 624, size: 12, font: 'playfair', color: NAVY });
     var who = [fields.clients, addressLine(fields)].filter(Boolean).join(' | ');
     if (who) page2.push({ op: 'text', text: who, x: 50, y: 606, size: 8, font: 'lato', color: MUTED });
-    page2.push({ op: 'text', text: total == null ? UNCONFIRMED : moneyText(total), x: 560, y: 612, size: total == null ? 10 : 16, font: total == null ? 'latoBold' : 'playfair', color: NAVY, align: 'right' });
+    var summaryPrice = total == null ? UNCONFIRMED : confirmedTotalLabel(total);
+    var summaryLeft = 50 + Math.max(measure(assets, 'playfair', sys + ' - ' + job, 12), who ? measure(assets, 'lato', who, 8) : 0);
+    var summarySize = total == null ? 10 : fitSize(assets, 'playfair', summaryPrice, 560 - summaryLeft - 12, 16, 10);
+    page2.push({ op: 'text', text: summaryPrice, x: 560, y: 612, size: summarySize, font: total == null ? 'latoBold' : 'playfair', color: NAVY, align: 'right' });
     page2.push({ op: 'text', text: 'Warranty, payments, and changes', x: 36, y: 568, size: 12, font: 'playfair', color: NAVY });
     var ty = 546;
     var warrantyBody = warrantyText(fields.jobType).replace(/^Workmanship warranty\.\s*/, '');
@@ -574,7 +588,7 @@
     ops.push({ op: 'text', text: total == null ? 'Scope preview' : 'Pricing confirmed on site', x: 576, y: y, size: 8, font: 'latoItalic', color: MUTED, align: 'right' });
     y -= 6;
     y = scopeRows(ops, fields, assets, y, 292, 9);
-    y = totalBar(ops, y - 4, total);
+    y = totalBar(ops, y - 4, total, assets);
     y = paymentBoxes(ops, y, total, fields.jobType);
     wrap(assets, 'lato', warrantyText(fields.jobType), 9, 540).forEach(function (ln) {
       ops.push({ op: 'text', text: ln, x: 36, y: y, size: 9, font: 'lato', color: INK });

@@ -82,7 +82,7 @@
     return state.fontsReady;
   }
   function loadJpeg(url) {
-    var v = window.VARRO_ASSET_V || '20261230t';
+    var v = window.VARRO_ASSET_V || '20261230u';
     return fetch(url + (url.indexOf('?') >= 0 ? '&' : '?') + 'v=' + v).then(function (r) { return r.arrayBuffer(); }).then(function (buf) {
       var bytes = new Uint8Array(buf);
       var size = window.PdfLite && PdfLite.jpegSize ? PdfLite.jpegSize(bytes) : { w: 1, h: 1 };
