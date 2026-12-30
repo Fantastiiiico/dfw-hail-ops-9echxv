@@ -260,6 +260,7 @@
       '<button type="button" class="go" id="cv_measure">Measure &amp; Ballpark</button></div>' +
       '<p class="mu" id="cv_hyp">' + esc(hyp) + '</p>' +
       '<details class="opener"><summary>Try this opener</summary><div id="cv_open">' + esc(opener) + '</div></details>' +
+      '<button type="button" class="go" id="cv_proposal">Proposal Estimate</button>' +
       '<button type="button" class="go ghost" id="cv_agree">Service Agreement</button>' +
       '<details><summary>Notes</summary><textarea id="cv_house_note" maxlength="250">' + esc(h.note || '') + '</textarea></details>';
     box.classList.add('on');
@@ -270,6 +271,7 @@
       if (window.CurrentProperty) CurrentProperty.set({ lat: h.lat, lon: h.lon, address: h.addr || '', owner: h.ownerName || '' });
       if (window.openRoofMeasure) openRoofMeasure(h.lat, h.lon, h.addr || '');
     };
+    $('cv_proposal').onclick = function () { openProposal(key); };
     $('cv_agree').onclick = function () { openAgreement(key); };
     var cached = ownerCache[key];
     if (cached) paintOwner(cached, hail, h);
@@ -399,8 +401,9 @@
       if (window.CVV && CVV.tagLead) CVV.tagLead(lead.id);
       postLead(lead, 'lead').then(function () {
         var msg = window.LeadSync ? LeadSync.badgeText() : 'waiting to sync';
-        card.innerHTML = '<h3>Intake saved</h3><p class="mu">' + esc(lead.address || 'This house') + '</p><p class="mu" id="cv_sync_badge">' + esc(msg) + '</p><div class="row"><button type="button" class="no" id="cv_in_next">Next house</button><button type="button" class="yes" id="cv_in_agree">Service Agreement</button></div>';
+        card.innerHTML = '<h3>Intake saved</h3><p class="mu">' + esc(lead.address || 'This house') + '</p><p class="mu" id="cv_sync_badge">' + esc(msg) + '</p><div class="row"><button type="button" class="no" id="cv_in_next">Next house</button><button type="button" class="yes" id="cv_in_prop">Proposal Estimate</button></div><button type="button" class="go ghost" id="cv_in_agree" style="margin-top:8px">Service Agreement</button>';
         $('cv_in_next').onclick = function () { closeLead(); advance(); };
+        $('cv_in_prop').onclick = function () { closeLead(); openProposal(activeKey); };
         $('cv_in_agree').onclick = function () { closeLead(); openAgreement(activeKey); };
       });
       phase = 'idle';
@@ -425,6 +428,21 @@
     if (next) CVV.pickKey(next.key);
   }
   function isLocked() { return phase === 'ask_lead' || phase === 'intake_choice' || phase === 'intake_form'; }
+  function openProposal(key) {
+    var h = CVV.house(key) || {};
+    var lead = fullLead(leadFor(key) && (leadFor(key).rowId || leadFor(key).id)) || leadFor(key) || {};
+    var parcel = ownerCache[key] || {};
+    if (!window.ProposalEstimate) return;
+    ProposalEstimate.open({
+      lead: lead,
+      house: h,
+      address: h.addr || lead.address || '',
+      ownerName: (parcel && parcel.owner) || lead.ownerName || lead.homeowner || '',
+      email: lead.email || '',
+      tel: lead.phone || '',
+      repName: rep()
+    });
+  }
   function openAgreement(key) {
     var h = CVV.house(key) || {};
     var lead = leadFor(key);
@@ -470,7 +488,7 @@
     if (!need.length) h += '<p class="mu">No houses are waiting on intake.</p>';
     need.forEach(function (l) {
       h += '<article class="lead-card" data-lead="' + esc(l.id) + '"><b>' + esc(l.address || 'Address unavailable') + '</b><div class="mu">' + esc(l.outcomeLabel || '') + ' · ' + esc(syncWord(l)) + '</div>' +
-        '<div class="row" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button type="button" class="bb" data-act="intake" data-id="' + esc(l.id) + '">Complete intake</button><button type="button" class="bb alt" data-act="agree" data-id="' + esc(l.id) + '">Service Agreement</button>' +
+        '<div class="row" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button type="button" class="bb" data-act="intake" data-id="' + esc(l.id) + '">Complete intake</button><button type="button" class="bb" data-act="proposal" data-id="' + esc(l.id) + '">Proposal Estimate</button><button type="button" class="bb alt" data-act="agree" data-id="' + esc(l.id) + '">Service Agreement</button>' +
         (l.sync !== 'synced' ? '<button type="button" class="bb alt" data-act="retry" data-id="' + esc(l.id) + '">Retry sync</button>' : '') + '</div></article>';
     });
     var rest = all.filter(function (l) { return l.status !== 'needs_intake'; });
@@ -478,6 +496,7 @@
       h += '<div class="lead-card"><b>Leads</b></div>';
       rest.slice(0, 12).forEach(function (l) {
         h += '<article class="lead-card"><b>' + esc(l.address || 'Address unavailable') + '</b><div class="mu">' + esc(syncWord(l)) + '</div>' +
+          '<button type="button" class="bb" data-act="proposal" data-id="' + esc(l.id) + '" style="margin-top:8px">Proposal Estimate</button>' +
           '<button type="button" class="bb alt" data-act="agree" data-id="' + esc(l.id) + '" style="margin-top:8px">Service Agreement</button>' +
           (l.sync !== 'synced' ? '<button type="button" class="bb alt" data-act="retry" data-id="' + esc(l.id) + '" style="margin-top:8px">Retry sync</button>' : '') +
           '</article>';
@@ -494,6 +513,19 @@
         if (!lead) return;
         var act = b.getAttribute('data-act');
         if (act === 'retry') { postLead(fullLead(lead) || lead); b.textContent = 'Sending…'; return; }
+        if (act === 'proposal') {
+          if (!window.ProposalEstimate) return;
+          ProposalEstimate.open({
+            lead: fullLead(lead.rowId || lead.id) || lead,
+            house: { addr: lead.address, lat: lead.lat, lon: lead.lon },
+            address: lead.address || '',
+            ownerName: lead.ownerName || lead.homeowner || '',
+            email: lead.email || '',
+            tel: lead.phone || '',
+            repName: rep()
+          });
+          return;
+        }
         if (act === 'agree') {
           if (!window.ServiceAgreement) return;
           ServiceAgreement.open({

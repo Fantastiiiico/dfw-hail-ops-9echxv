@@ -124,4 +124,5 @@
   body.rm-print #rm_home,body.rm-print #rm_hist{display:none !important}
   body.rm-print #rmv .rm-card,body.rm-print #rmv .rm-tile{box-shadow:none;border:1px solid #e5e7eb}
   body.rm-print #rm_stage{display:none !important}
+  body.rm-print #rm_calc{display:none !important}
 }

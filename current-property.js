@@ -54,6 +54,7 @@
   }
   function focusSearch() {
     if (window.ServiceAgreement && ServiceAgreement.close) ServiceAgreement.close();
+    if (window.ProposalEstimate && ProposalEstimate.close) ProposalEstimate.close();
     if (window.RoofMeasure && RoofMeasure.close) RoofMeasure.close();
     if (window.CVV && CVV.close) CVV.close();
     if (window.FVnav) FVnav('map');
