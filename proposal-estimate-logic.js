@@ -458,10 +458,11 @@
     page1.push({ op: 'text', text: total == null ? 'Scope preview' : 'Pricing confirmed on site', x: 576, y: y, size: 8, font: 'latoItalic', color: MUTED, align: 'right' });
     y -= 6;
     if (fields.scope && fields.scope.roofSize) {
+      y -= 12;
       page1.push({ op: 'text', text: fields.scope.roofSize, x: 36, y: y, size: 8, font: 'lato', color: MUTED });
       y -= 14;
     }
-    y = scopeRows(page1, fields, assets, y, 176, 9);
+    y = scopeRows(page1, fields, assets, y, 160, 9);
     y -= 10;
     var note = deckNote(fields.jobType);
     if (note) {
@@ -542,7 +543,7 @@
     page2.push({ op: 'line', x1: 36, y1: ty, x2: 400, y2: ty, color: INK, width: 0.9 });
     page2.push({ op: 'line', x1: 424, y1: ty, x2: 576, y2: ty, color: INK, width: 0.9 });
     ty -= 12;
-    page2.push({ op: 'text', text: (fields.clients || 'Customer') + ' - Customer signature', x: 36, y: ty, size: 8, font: 'lato', color: MUTED });
+    page2.push({ op: 'text', text: fields.clients ? fields.clients + ' - Customer signature' : 'Customer signature', x: 36, y: ty, size: 8, font: 'lato', color: MUTED });
     page2.push({ op: 'text', text: 'Date', x: 424, y: ty, size: 8, font: 'lato', color: MUTED });
     ty -= 16;
     page2.push({ op: 'text', text: 'By signing this document, you agree to the scope of work provided by Varro Restoration and the terms described in this proposal.', x: 36, y: ty, size: 8, font: 'lato', color: MUTED });
@@ -597,7 +598,7 @@
     ops.push({ op: 'line', x1: 36, y1: y, x2: 400, y2: y, color: INK, width: 0.9 });
     ops.push({ op: 'line', x1: 424, y1: y, x2: 576, y2: y, color: INK, width: 0.9 });
     y -= 11;
-    ops.push({ op: 'text', text: (fields.clients || 'Customer') + ' - Customer signature', x: 36, y: y, size: 8, font: 'lato', color: MUTED });
+    ops.push({ op: 'text', text: fields.clients ? fields.clients + ' - Customer signature' : 'Customer signature', x: 36, y: y, size: 8, font: 'lato', color: MUTED });
     ops.push({ op: 'text', text: 'Date', x: 424, y: y, size: 8, font: 'lato', color: MUTED });
     footer(ops, 1, 1, assets);
     return [ops];
