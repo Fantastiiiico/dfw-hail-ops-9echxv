@@ -11,7 +11,7 @@
 
   var css = document.createElement('link');
   css.rel = 'stylesheet';
-  css.href = 'roof-measure.css?v=20261230s';
+  css.href = 'roof-measure.css?v=20261230t';
   document.head.appendChild(css);
 
   var root = document.createElement('div');

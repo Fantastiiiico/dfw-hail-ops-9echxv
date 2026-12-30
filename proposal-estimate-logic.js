@@ -400,20 +400,20 @@
       var detailLines = it.detail ? wrap(assets, 'lato', it.detail, size, Math.max(120, 528 - titleW)) : [''];
       var oneLine = it.detail && (titleW + measure(assets, 'lato', it.detail, size) <= 528);
       var lines = oneLine ? 1 : (it.detail ? 1 + wrap(assets, 'lato', it.detail, size, 528).length : 1);
-      var need = lines * (size + 2) + 8;
+      var need = lines * (size + 1) + 6;
       if (y - need < minY) return;
       ops.push({ op: 'line', x1: 36, y1: y, x2: 576, y2: y, color: LINE, width: 0.6 });
-      y -= size + 4;
+      y -= size + 3;
       ops.push({ op: 'text', text: title, x: 42, y: y, size: size, font: 'latoBold', color: INK });
       if (it.detail && oneLine) {
         ops.push({ op: 'text', text: it.detail, x: 42 + titleW, y: y, size: size, font: 'lato', color: INK });
-        y -= size + 4;
+        y -= size + 3;
       } else if (it.detail) {
         wrap(assets, 'lato', it.detail, size, 528).forEach(function (ln) {
-          y -= size + 3;
+          y -= size + 2;
           ops.push({ op: 'text', text: ln, x: 42, y: y, size: size, font: 'lato', color: INK });
         });
-        y -= 5;
+        y -= 4;
       } else {
         y -= size + 6;
       }
@@ -433,7 +433,7 @@
     var page1 = [];
     var page2 = [];
     drawHeaderCover(page1, assets);
-    var photoBottom = drawPhotoBand(page1, assets, 726, 148);
+    var photoBottom = drawPhotoBand(page1, assets, 726, 94);
     var y = photoBottom - 18;
     page1.push({ op: 'text', text: longDate(fields.date) + '  |  Proposal Estimate', x: 36, y: y, size: 9, font: 'lato', color: MUTED });
     if (fields.clients || fields.email || addressLine(fields)) page1.push({ op: 'text', text: 'PREPARED FOR', x: 576, y: y, size: 8, font: 'latoBold', color: GOLD, align: 'right' });
@@ -458,11 +458,14 @@
     page1.push({ op: 'text', text: total == null ? 'Scope preview' : 'Pricing confirmed on site', x: 576, y: y, size: 8, font: 'latoItalic', color: MUTED, align: 'right' });
     y -= 6;
     if (fields.scope && fields.scope.roofSize) {
-      y -= 12;
-      page1.push({ op: 'text', text: fields.scope.roofSize, x: 36, y: y, size: 8, font: 'lato', color: MUTED });
-      y -= 14;
+      y -= 8;
+      wrap(assets, 'lato', fields.scope.roofSize, 8, 540).slice(0, 2).forEach(function (ln) {
+        page1.push({ op: 'text', text: ln, x: 36, y: y, size: 8, font: 'lato', color: MUTED });
+        y -= 11;
+      });
+      y -= 4;
     }
-    y = scopeRows(page1, fields, assets, y, 160, 9);
+    y = scopeRows(page1, fields, assets, y, 148, 9);
     y -= 10;
     var note = deckNote(fields.jobType);
     if (note) {
