@@ -85,6 +85,54 @@
     if (jobType === 'gutters') return 'Workmanship warranty. Varro Restoration provides a ' + years + '-year workmanship warranty on this gutter work.';
     return 'Workmanship warranty. Varro Restoration provides a ' + years + '-year workmanship warranty on this full roof replacement.';
   }
+  function endIn7(n) {
+    var v = money(n);
+    if (v == null || v <= 0) return null;
+    v = Math.round(v);
+    var r = ((v % 10) + 10) % 10;
+    if (r === 7) return v;
+    var down = r >= 7 ? r - 7 : r + 3;
+    var up = r <= 7 ? 7 - r : 17 - r;
+    return (up < down || up === down) ? v + up : v - down;
+  }
+  function proposedPrice(estimate) {
+    estimate = estimate || {};
+    var high = money(estimate.quoteHigh);
+    var low = money(estimate.quoteLow);
+    var pick = high != null && high > 0 ? high : low;
+    return endIn7(pick);
+  }
+  function qty(n, unit) {
+    var v = money(n);
+    if (v == null || v <= 0) return '';
+    var text = (Math.round(v * 10) / 10).toString();
+    return unit ? text + ' ' + unit : text;
+  }
+  function scopeFromEstimate(jobType, systemName, estimate) {
+    var scope = defaultScope(jobType, systemName);
+    estimate = estimate || {};
+    if (jobType !== 'replacement' || !estimate || !(estimate.squaresHigh || estimate.squares)) return scope;
+    var squares = qty(estimate.squaresHigh || estimate.squares, 'squares');
+    var waste = estimate.wastePct ? estimate.wastePct + '% waste included' : '';
+    var pitch = clean(estimate.pitchLabel);
+    var sizeBits = [squares, waste, pitch ? 'predominant pitch ' + pitch : ''].filter(Boolean).join(', ');
+    if (sizeBits) {
+      scope.roofSize = 'Roof size: ' + sizeBits + (estimate.steep ? '. Steep pitch' : '') + (estimate.story ? '. Two-story home' : '') + '.';
+    }
+    var take = estimate.takeoff || {};
+    if (estimate.mode === 'take' || take.shingles) {
+      var bits = [
+        qty(take.shingles, 'bundles of shingles'),
+        qty(take.starter, 'bundles of starter'),
+        qty(take.hipRidge, 'bundles of hip and ridge'),
+        qty(take.underlayment, 'rolls of underlayment'),
+        qty(take.iceWater, 'rolls of ice and water'),
+        qty(take.dripEdge, 'sticks of drip edge')
+      ].filter(Boolean);
+      if (bits.length) scope.push({ title: 'Material quantities', detail: bits.join(', ') + '.' });
+    }
+    return scope;
+  }
   function defaultScope(jobType, systemName) {
     var sys = systemName || 'IKO Dynasty';
     if (jobType === 'repair') {
@@ -117,9 +165,11 @@
     ];
   }
   function cloneScope(items) {
-    return (items || []).map(function (it) {
+    var out = (items || []).map(function (it) {
       return { title: clean(it.title), detail: clean(it.detail) };
     }).filter(function (it) { return it.title; });
+    if (items && items.roofSize) out.roofSize = clean(items.roofSize);
+    return out;
   }
   function scopeKey(fields) {
     return JSON.stringify({
@@ -170,6 +220,8 @@
     var jobType = src.jobType || 'replacement';
     var system = src.system || 'dynasty';
     var systemName = systemLabel(system, src.systemOther);
+    var estimate = src.estimate || report.estimate || null;
+    var suggested = proposedPrice(estimate);
     return {
       clients: usableName(lead.homeowner) || usableName(src.ownerName) || usableName(lead.ownerName) || usableName(src.clients),
       email: lead.email || src.email || '',
@@ -182,9 +234,10 @@
       system: system,
       systemOther: src.systemOther || '',
       color: src.color || '',
-      scope: cloneScope(src.scope && src.scope.length ? src.scope : defaultScope(jobType, systemName)),
-      price: '',
+      scope: cloneScope(src.scope && src.scope.length ? src.scope : scopeFromEstimate(jobType, systemName, estimate)),
+      price: suggested == null ? '' : String(suggested),
       pricingConfirmed: false,
+      estimate: estimate,
       validityDays: '',
       notes: '',
       repName: src.repName || lead.rep || '',
@@ -323,7 +376,7 @@
     ops.push({ op: 'text', text: '50% at completion', x: 324, y: y - 16, size: 9, font: 'latoBold', color: INK });
     ops.push({ op: 'text', text: half == null ? AFTER : moneyText(half), x: 288, y: y - 16, size: 10, font: 'latoBold', color: NAVY, align: 'right' });
     ops.push({ op: 'text', text: half == null ? AFTER : moneyText(half), x: 564, y: y - 16, size: 10, font: 'latoBold', color: NAVY, align: 'right' });
-    ops.push({ op: 'text', text: 'Roof payment schedule. Make all payments payable to Varro Restoration.', x: 36, y: Math.max(58, y - 42), size: 8, font: 'lato', color: MUTED });
+    if (y - 42 >= 54) ops.push({ op: 'text', text: 'Roof payment schedule. Make all payments payable to Varro Restoration.', x: 36, y: y - 42, size: 8, font: 'lato', color: MUTED });
     return y - 50;
   }
 
@@ -383,15 +436,15 @@
     var photoBottom = drawPhotoBand(page1, assets, 726, 148);
     var y = photoBottom - 18;
     page1.push({ op: 'text', text: longDate(fields.date) + '  |  Proposal Estimate', x: 36, y: y, size: 9, font: 'lato', color: MUTED });
-    page1.push({ op: 'text', text: 'PREPARED FOR', x: 576, y: y, size: 8, font: 'latoBold', color: GOLD, align: 'right' });
+    if (fields.clients || fields.email || addressLine(fields)) page1.push({ op: 'text', text: 'PREPARED FOR', x: 576, y: y, size: 8, font: 'latoBold', color: GOLD, align: 'right' });
     y -= 22;
     page1.push({ op: 'text', text: sys, x: 36, y: y, size: 22, font: 'playfair', color: NAVY });
-    page1.push({ op: 'text', text: fields.clients || 'Homeowner', x: 576, y: y + 2, size: 11, font: 'latoBold', color: INK, align: 'right' });
+    if (fields.clients) page1.push({ op: 'text', text: fields.clients, x: 576, y: y + 2, size: 11, font: 'latoBold', color: INK, align: 'right' });
     y -= 16;
     page1.push({ op: 'text', text: job, x: 36, y: y, size: 11, font: 'latoBold', color: INK });
     if (fields.email) page1.push({ op: 'text', text: fields.email, x: 576, y: y, size: 9, font: 'lato', color: MUTED, align: 'right' });
     y -= 13;
-    page1.push({ op: 'text', text: addressLine(fields), x: 576, y: y, size: 9, font: 'lato', color: MUTED, align: 'right' });
+    if (addressLine(fields)) page1.push({ op: 'text', text: addressLine(fields), x: 576, y: y, size: 9, font: 'lato', color: MUTED, align: 'right' });
     y -= 16;
     page1.push({ op: 'line', x1: 36, y1: y, x2: 576, y2: y, color: LINE, width: 0.7 });
     y -= 14;
@@ -404,6 +457,10 @@
     page1.push({ op: 'text', text: 'Scope of work', x: 36, y: y, size: 13, font: 'playfair', color: NAVY });
     page1.push({ op: 'text', text: total == null ? 'Scope preview' : 'Pricing confirmed on site', x: 576, y: y, size: 8, font: 'latoItalic', color: MUTED, align: 'right' });
     y -= 6;
+    if (fields.scope && fields.scope.roofSize) {
+      page1.push({ op: 'text', text: fields.scope.roofSize, x: 36, y: y, size: 8, font: 'lato', color: MUTED });
+      y -= 14;
+    }
     y = scopeRows(page1, fields, assets, y, 176, 9);
     y -= 10;
     var note = deckNote(fields.jobType);
@@ -433,7 +490,8 @@
     page2.push({ op: 'text', text: 'Please review and sign the proposal, adding any notes below.', x: 36, y: 662, size: 9, font: 'lato', color: MUTED });
     page2.push({ op: 'roundRect', x: 36, y: 592, w: 540, h: 56, r: 8, fill: CARD, stroke: LINE, lineWidth: 0.8 });
     page2.push({ op: 'text', text: sys + ' - ' + job, x: 50, y: 624, size: 12, font: 'playfair', color: NAVY });
-    page2.push({ op: 'text', text: [fields.clients, addressLine(fields)].filter(Boolean).join(' | '), x: 50, y: 606, size: 8, font: 'lato', color: MUTED });
+    var who = [fields.clients, addressLine(fields)].filter(Boolean).join(' | ');
+    if (who) page2.push({ op: 'text', text: who, x: 50, y: 606, size: 8, font: 'lato', color: MUTED });
     page2.push({ op: 'text', text: total == null ? UNCONFIRMED : moneyText(total), x: 560, y: 612, size: total == null ? 10 : 16, font: total == null ? 'latoBold' : 'playfair', color: NAVY, align: 'right' });
     page2.push({ op: 'text', text: 'Warranty, payments, and changes', x: 36, y: 568, size: 12, font: 'playfair', color: NAVY });
     var ty = 546;
@@ -501,7 +559,7 @@
     var photoBottom = drawPhotoBand(ops, assets, 726, 92);
     var y = photoBottom - 16;
     ops.push({ op: 'text', text: longDate(fields.date) + '  |  Proposal Estimate', x: 36, y: y, size: 9, font: 'lato', color: MUTED });
-    ops.push({ op: 'text', text: fields.clients || 'Homeowner', x: 576, y: y, size: 10, font: 'latoBold', color: INK, align: 'right' });
+    if (fields.clients) ops.push({ op: 'text', text: fields.clients, x: 576, y: y, size: 10, font: 'latoBold', color: INK, align: 'right' });
     y -= 18;
     ops.push({ op: 'text', text: sys, x: 36, y: y, size: 18, font: 'playfair', color: NAVY });
     ops.push({ op: 'text', text: addressLine(fields), x: 576, y: y, size: 8, font: 'lato', color: MUTED, align: 'right' });
@@ -593,6 +651,9 @@
     UNCONFIRMED: UNCONFIRMED,
     prefill: prefill,
     defaultScope: defaultScope,
+    scopeFromEstimate: scopeFromEstimate,
+    proposedPrice: proposedPrice,
+    endIn7: endIn7,
     confirmedPrice: confirmedPrice,
     applyPriceChange: applyPriceChange,
     applyScopeChange: applyScopeChange,

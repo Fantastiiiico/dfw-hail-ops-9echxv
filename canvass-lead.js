@@ -433,9 +433,21 @@
     var lead = fullLead(leadFor(key) && (leadFor(key).rowId || leadFor(key).id)) || leadFor(key) || {};
     var parcel = ownerCache[key] || {};
     if (!window.ProposalEstimate) return;
+    var estimate = null;
+    try {
+      var hist = JSON.parse(localStorage.getItem('varro_roof_history_v1') || '[]');
+      var addr = String(h.addr || lead.address || '').toLowerCase();
+      for (var i = 0; i < hist.length; i++) {
+        if (hist[i] && String(hist[i].address || '').toLowerCase() === addr) {
+          estimate = hist[i].estimate || (hist[i].report && hist[i].report.estimate) || null;
+          break;
+        }
+      }
+    } catch (e) { estimate = null; }
     ProposalEstimate.open({
       lead: lead,
       house: h,
+      estimate: estimate,
       address: h.addr || lead.address || '',
       ownerName: (parcel && parcel.owner) || lead.ownerName || lead.homeowner || '',
       email: lead.email || '',

@@ -45,6 +45,7 @@
     '<div class="dock">' +
     '<p class="hint" id="pev_hint">Pricing will be confirmed on site.</p>' +
     '<div class="pricebar"><input id="pev_price" type="text" inputmode="decimal" placeholder="On-site price"></div>' +
+    '<button type="button" class="editbtn navy" id="pev_confirm">Confirm this price for the PDF</button>' +
     '<label class="confirm"><input id="pev_confirmed" type="checkbox"> Pricing confirmed on site</label>' +
     '<button type="button" class="editbtn ghost" id="pev_edit">Edit customer details or scope</button>' +
     '<div class="acts"><button type="button" class="navy" id="pev_share">Share PDF</button><button type="button" class="ghost" id="pev_sms">Text</button>' +
@@ -81,7 +82,7 @@
     return state.fontsReady;
   }
   function loadJpeg(url) {
-    var v = window.VARRO_ASSET_V || '20261230q';
+    var v = window.VARRO_ASSET_V || '20261230r';
     return fetch(url + (url.indexOf('?') >= 0 ? '&' : '?') + 'v=' + v).then(function (r) { return r.arrayBuffer(); }).then(function (buf) {
       var bytes = new Uint8Array(buf);
       var size = window.PdfLite && PdfLite.jpegSize ? PdfLite.jpegSize(bytes) : { w: 1, h: 1 };
@@ -201,13 +202,19 @@
     return Promise.all(jobs).then(function () { return map; });
   }
   function rebuild() {
+    state.rebuildPromise = rebuildNow();
+    return state.rebuildPromise;
+  }
+  function rebuildNow() {
     state.fields.date = state.fields.date || ymdNow();
     state.assets.fonts = window.ProposalFonts;
     state.built = L.build(state.fields, state.assets);
     var hint = document.getElementById('pev_hint');
-    hint.textContent = state.built.confirmed ? ('Confirmed total ' + L.moneyText(state.built.total) + '.') : L.UNCONFIRMED;
-    document.getElementById('pev_price').value = state.fields.price || '';
+    hint.textContent = state.built.confirmed ? ('Confirmed total ' + L.moneyText(state.built.total) + '.') : (state.fields.price ? ('Estimate price $' + state.fields.price + ' is filled in. Confirm it to put it on the PDF.') : L.UNCONFIRMED);
+    if (document.activeElement !== document.getElementById('pev_price')) document.getElementById('pev_price').value = state.fields.price || '';
     document.getElementById('pev_confirmed').checked = !!state.fields.pricingConfirmed && state.built.confirmed;
+    var confirmBtn = document.getElementById('pev_confirm');
+    if (confirmBtn) confirmBtn.textContent = state.built.confirmed ? 'Price confirmed for the PDF' : ('Confirm ' + (state.fields.price ? '$' + state.fields.price : 'this price') + ' for the PDF');
     return imageMap(state.built.pages).then(function (images) {
       var box = document.getElementById('pev_pages');
       box.innerHTML = '';
@@ -225,26 +232,54 @@
     });
   }
   function blob() { return new Blob([state.built.bytes], { type: 'application/pdf' }); }
+  function pdfReady() {
+    return state.built && state.built.bytes && state.built.bytes.length > 100 && state.built.bytes[0] === 0x25;
+  }
+  function ensureBuilt() {
+    if (state.rebuildPromise) return state.rebuildPromise;
+    return rebuild();
+  }
+  function isIOS() {
+    return /iPad|iPhone|iPod/.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  }
   function downloadPdf() {
-    if (!state.built) return;
-    var a = document.createElement('a');
-    a.href = URL.createObjectURL(blob());
-    a.download = state.built.filename;
-    document.body.appendChild(a); a.click();
-    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+    ensureBuilt().then(function () {
+      if (!pdfReady()) return;
+      var url = URL.createObjectURL(blob());
+      if (isIOS()) {
+        window.open(url, '_blank');
+        setTimeout(function () { URL.revokeObjectURL(url); }, 30000);
+        return;
+      }
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = state.built.filename;
+      document.body.appendChild(a); a.click();
+      setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 500);
+    });
   }
   function smsPdf() {
-    var tel = String((state.fields && state.fields.tel) || '').replace(/[^\d+]/g, '');
-    window.location.href = 'sms:' + tel + '?&body=' + encodeURIComponent(state.built ? state.built.shareText : L.UNCONFIRMED);
+    ensureBuilt().then(function () {
+      if (!pdfReady()) return;
+      var file = new File([blob()], state.built.filename, { type: 'application/pdf' });
+      if (navigator.canShare && navigator.canShare({ files: [file] }) && navigator.share) {
+        navigator.share({ files: [file], title: state.built.shareTitle, text: state.built.shareText }).catch(function () {});
+        return;
+      }
+      var tel = String((state.fields && state.fields.tel) || '').replace(/[^\d+]/g, '');
+      window.location.href = 'sms:' + tel + '?&body=' + encodeURIComponent(state.built.shareText);
+    });
   }
   function sharePdf() {
-    if (!state.built) return;
-    var file = new File([blob()], state.built.filename, { type: 'application/pdf' });
-    if (navigator.canShare && navigator.canShare({ files: [file] }) && navigator.share) {
-      navigator.share({ files: [file], title: state.built.shareTitle, text: state.built.shareText }).catch(function () {});
-      return;
-    }
-    smsPdf();
+    ensureBuilt().then(function () {
+      if (!pdfReady()) return;
+      var file = new File([blob()], state.built.filename, { type: 'application/pdf' });
+      if (navigator.canShare && navigator.canShare({ files: [file] }) && navigator.share) {
+        navigator.share({ files: [file], title: state.built.shareTitle, text: state.built.shareText }).catch(function () {});
+        return;
+      }
+      downloadPdf();
+    });
   }
   function editSheet() {
     var f = state.fields;
@@ -323,6 +358,7 @@
     state.fields = L.prefill({
       lead: ctx.lead || {},
       report: ctx.report || {},
+      estimate: ctx.estimate || (ctx.report && ctx.report.estimate) || null,
       address: ctx.address || (ctx.report && ctx.report.address) || (ctx.house && ctx.house.addr) || (here && here.address) || '',
       ownerName: ctx.ownerName || (here && here.owner) || '',
       email: ctx.email || '',
@@ -363,14 +399,13 @@
     document.getElementById('pev_confirmed').checked = false;
     rebuild();
   });
-  document.getElementById('pev_confirmed').onchange = function () {
-    state.fields.pricingConfirmed = this.checked;
-    if (this.checked && L.confirmedPrice({ price: state.fields.price, pricingConfirmed: true }) == null) {
-      this.checked = false;
-      state.fields.pricingConfirmed = false;
-    }
+  function setConfirmed(on) {
+    state.fields.pricingConfirmed = !!on;
+    if (on && L.confirmedPrice({ price: state.fields.price, pricingConfirmed: true }) == null) state.fields.pricingConfirmed = false;
     rebuild();
-  };
+  }
+  document.getElementById('pev_confirmed').onchange = function () { setConfirmed(this.checked); };
+  document.getElementById('pev_confirm').onclick = function () { setConfirmed(!state.fields.pricingConfirmed); };
 
   window.ProposalEstimate = { open: open, close: close };
 })();
