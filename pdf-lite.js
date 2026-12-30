@@ -275,7 +275,7 @@
       usedFonts = ['lato'];
     }
     var imageIds = images.map(function (img) {
-      var size = img.w && img.h ? { w: img.w, h: img.h } : jpegSize(img.bytes);
+      var size = jpegSize(img.bytes);
       return add({ image: { bytes: img.bytes, w: size.w, h: size.h } });
     });
     var pageIds = [];

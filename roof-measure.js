@@ -11,7 +11,7 @@
 
   var css = document.createElement('link');
   css.rel = 'stylesheet';
-  css.href = 'roof-measure.css';
+  css.href = 'roof-measure.css?v=20261230q';
   document.head.appendChild(css);
 
   var root = document.createElement('div');
@@ -851,7 +851,11 @@
 
   function openProposal() {
     if (!report) return;
-    if (!window.ProposalEstimate) return;
+    if (!window.ProposalEstimate) {
+      var btn = $('rm_pdf');
+      if (btn) btn.textContent = 'Proposal preview did not load. Refresh and try again.';
+      return;
+    }
     var here = window.CurrentProperty && CurrentProperty.get();
     var lead = null;
     try {

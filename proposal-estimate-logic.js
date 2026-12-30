@@ -240,11 +240,40 @@
   }
 
   function footer(ops, page, pages, assets) {
-    ops.push({ op: 'line', x1: 36, y1: 42, x2: 576, y2: 42, color: GOLD, width: 1.2, footer: true });
-    ops.push({ op: 'text', text: COMPANY.name, x: 36, y: 26, size: 9, font: 'latoBold', color: NAVY, footer: true });
-    ops.push({ op: 'text', text: COMPANY.phone + '  |  ' + COMPANY.email, x: 148, y: 28, size: 9, font: 'lato', color: MUTED, footer: true });
-    ops.push({ op: 'text', text: COMPANY.website + '  |  ' + COMPANY.area, x: 148, y: 16, size: 9, font: 'lato', color: MUTED, footer: true });
-    ops.push({ op: 'text', text: 'Page ' + page + ' of ' + pages, x: 576, y: 22, size: 9, font: 'lato', color: MUTED, align: 'right', footer: true });
+    ops.push({ op: 'line', x1: 36, y1: 46, x2: 576, y2: 46, color: GOLD, width: 1.1, footer: true });
+    ops.push({ op: 'text', text: COMPANY.name, x: 36, y: 28, size: 9, font: 'latoBold', color: NAVY, footer: true });
+    ops.push({ op: 'text', text: COMPANY.phone + '  |  ' + COMPANY.email, x: 168, y: 30, size: 8, font: 'lato', color: MUTED, footer: true });
+    ops.push({ op: 'text', text: COMPANY.website + '  |  ' + COMPANY.area, x: 168, y: 18, size: 8, font: 'lato', color: MUTED, footer: true });
+    ops.push({ op: 'text', text: 'Page ' + page + ' of ' + pages, x: 576, y: 24, size: 8, font: 'lato', color: MUTED, align: 'right', footer: true });
+  }
+  function drawLabeled(ops, assets, label, body, x, y, size, maxW, leading) {
+    var labelText = label + ' ';
+    var labelW = measure(assets, 'latoBold', labelText, size);
+    var words = String(body || '').split(/\s+/).filter(Boolean);
+    var lines = [];
+    var cur = '';
+    var first = true;
+    words.forEach(function (word) {
+      var next = cur ? cur + ' ' + word : word;
+      var limit = first ? Math.max(80, maxW - labelW) : maxW;
+      var font = first ? 'lato' : 'lato';
+      if (cur && measure(assets, font, next, size) > limit) {
+        lines.push({ text: cur, first: first });
+        cur = word;
+        first = false;
+      } else cur = next;
+    });
+    if (cur || !lines.length) lines.push({ text: cur, first: first });
+    lines.forEach(function (ln) {
+      if (ln.first) {
+        ops.push({ op: 'text', text: label, x: x, y: y, size: size, font: 'latoBold', color: INK });
+        if (ln.text) ops.push({ op: 'text', text: ln.text, x: x + labelW, y: y, size: size, font: 'lato', color: INK });
+      } else {
+        ops.push({ op: 'text', text: ln.text, x: x, y: y, size: size, font: 'lato', color: INK });
+      }
+      y -= leading;
+    });
+    return y;
   }
 
   function drawHeaderCover(ops, assets) {
@@ -256,7 +285,7 @@
   }
 
   function drawPhotoBand(ops, assets, top, height) {
-    var photo = assets && assets.photo;
+    var photo = (assets && assets.photo) || (assets && assets.defaultPhoto);
     var y = top - height;
     if (photo && photo.bytes) {
       var scale = Math.max(612 / (photo.w || 1), height / (photo.h || 1));
@@ -267,11 +296,16 @@
       });
     } else {
       ops.push({ op: 'rect', x: 0, y: y, w: 612, h: height, fill: NAVY });
-      ops.push({ op: 'text', text: 'PROPOSAL ESTIMATE', x: 306, y: y + height / 2 + 6, size: 18, font: 'playfair', color: WHITE, align: 'center' });
+      ops.push({ op: 'text', text: 'Proposal Estimate', x: 306, y: y + height / 2 + 6, size: 18, font: 'playfair', color: WHITE, align: 'center' });
       ops.push({ op: 'text', text: COMPANY.name + '  ·  ' + COMPANY.area, x: 306, y: y + height / 2 - 14, size: 10, font: 'lato', color: GOLD, align: 'center' });
     }
     ops.push({ op: 'line', x1: 0, y1: y, x2: 612, y2: y, color: NAVY, width: 3 });
     return y;
+  }
+  function photoCaption(assets) {
+    if (assets && assets.photo && assets.photo.bytes) return 'Property photo';
+    if (assets && assets.defaultPhoto && assets.defaultPhoto.bytes) return 'Illustrative roof photo';
+    return '';
   }
 
   function paymentBoxes(ops, y, total, jobType) {
@@ -279,8 +313,8 @@
       ops.push({ op: 'roundRect', x: 36, y: y - 28, w: 540, h: 32, r: 6, fill: CARD });
       ops.push({ op: 'text', text: 'Paid in full when the work is done', x: 48, y: y - 16, size: 9, font: 'latoBold', color: INK });
       ops.push({ op: 'text', text: total == null ? AFTER : moneyText(total), x: 564, y: y - 16, size: 10, font: 'latoBold', color: NAVY, align: 'right' });
-      ops.push({ op: 'text', text: 'Make all payments payable to Varro Restoration.', x: 36, y: y - 44, size: 8, font: 'lato', color: MUTED });
-      return y - 52;
+      ops.push({ op: 'text', text: 'Make all payments payable to Varro Restoration.', x: 36, y: Math.max(58, y - 42), size: 8, font: 'lato', color: MUTED });
+      return y - 50;
     }
     var half = total == null ? null : halfPay(total);
     ops.push({ op: 'roundRect', x: 36, y: y - 28, w: 264, h: 32, r: 6, fill: CARD });
@@ -289,13 +323,13 @@
     ops.push({ op: 'text', text: '50% at completion', x: 324, y: y - 16, size: 9, font: 'latoBold', color: INK });
     ops.push({ op: 'text', text: half == null ? AFTER : moneyText(half), x: 288, y: y - 16, size: 10, font: 'latoBold', color: NAVY, align: 'right' });
     ops.push({ op: 'text', text: half == null ? AFTER : moneyText(half), x: 564, y: y - 16, size: 10, font: 'latoBold', color: NAVY, align: 'right' });
-    ops.push({ op: 'text', text: 'Roof payment schedule. Make all payments payable to Varro Restoration.', x: 36, y: y - 44, size: 8, font: 'lato', color: MUTED });
-    return y - 52;
+    ops.push({ op: 'text', text: 'Roof payment schedule. Make all payments payable to Varro Restoration.', x: 36, y: Math.max(58, y - 42), size: 8, font: 'lato', color: MUTED });
+    return y - 50;
   }
 
   function totalBar(ops, y, total) {
     ops.push({ op: 'roundRect', x: 36, y: y - 46, w: 540, h: 50, r: 8, fill: NAVY });
-    ops.push({ op: 'text', text: 'ESTIMATE TOTAL', x: 50, y: y - 18, size: 12, font: 'playfair', color: WHITE });
+    ops.push({ op: 'text', text: 'Estimate total', x: 50, y: y - 18, size: 12, font: 'playfair', color: WHITE });
     ops.push({ op: 'text', text: 'One turnkey price for materials and labor', x: 50, y: y - 34, size: 8, font: 'lato', color: [209, 213, 219] });
     ops.push({
       op: 'text',
@@ -313,22 +347,22 @@
       var detailLines = it.detail ? wrap(assets, 'lato', it.detail, size, Math.max(120, 528 - titleW)) : [''];
       var oneLine = it.detail && (titleW + measure(assets, 'lato', it.detail, size) <= 528);
       var lines = oneLine ? 1 : (it.detail ? 1 + wrap(assets, 'lato', it.detail, size, 528).length : 1);
-      var need = lines * (size + 2) + 7;
+      var need = lines * (size + 2) + 8;
       if (y - need < minY) return;
       ops.push({ op: 'line', x1: 36, y1: y, x2: 576, y2: y, color: LINE, width: 0.6 });
-      y -= size + 3;
+      y -= size + 4;
       ops.push({ op: 'text', text: title, x: 42, y: y, size: size, font: 'latoBold', color: INK });
       if (it.detail && oneLine) {
         ops.push({ op: 'text', text: it.detail, x: 42 + titleW, y: y, size: size, font: 'lato', color: INK });
         y -= size + 4;
       } else if (it.detail) {
         wrap(assets, 'lato', it.detail, size, 528).forEach(function (ln) {
-          y -= size + 2;
+          y -= size + 3;
           ops.push({ op: 'text', text: ln, x: 42, y: y, size: size, font: 'lato', color: INK });
         });
-        y -= 4;
+        y -= 5;
       } else {
-        y -= size + 4;
+        y -= size + 6;
       }
     });
     return y;
@@ -346,7 +380,7 @@
     var page1 = [];
     var page2 = [];
     drawHeaderCover(page1, assets);
-    var photoBottom = drawPhotoBand(page1, assets, 726, 158);
+    var photoBottom = drawPhotoBand(page1, assets, 726, 148);
     var y = photoBottom - 18;
     page1.push({ op: 'text', text: longDate(fields.date) + '  |  Proposal Estimate', x: 36, y: y, size: 9, font: 'lato', color: MUTED });
     page1.push({ op: 'text', text: 'PREPARED FOR', x: 576, y: y, size: 8, font: 'latoBold', color: GOLD, align: 'right' });
@@ -361,14 +395,17 @@
     y -= 16;
     page1.push({ op: 'line', x1: 36, y1: y, x2: 576, y2: y, color: LINE, width: 0.7 });
     y -= 14;
-    page1.push({ op: 'text', text: 'Shingle color: ' + (clean(fields.color) || 'Selected with homeowner'), x: 36, y: y, size: 9, font: 'lato', color: MUTED });
-    page1.push({ op: 'text', text: 'Prepared by ' + (fields.repName || COMPANY.name), x: 576, y: y, size: 9, font: 'lato', color: MUTED, align: 'right' });
-    y -= 26;
-    page1.push({ op: 'line', x1: 36, y1: y + 15, x2: 168, y2: y + 15, color: NAVY, width: 2.4 });
-    page1.push({ op: 'text', text: 'SCOPE OF WORK', x: 36, y: y, size: 13, font: 'playfair', color: NAVY });
+    page1.push({ op: 'text', text: 'Shingle color: ' + (clean(fields.color) || 'Selected with homeowner'), x: 36, y: y, size: 8, font: 'lato', color: MUTED });
+    var caption = photoCaption(assets);
+    if (caption) page1.push({ op: 'text', text: caption, x: 306, y: y, size: 8, font: 'latoItalic', color: MUTED, align: 'center' });
+    page1.push({ op: 'text', text: 'Prepared by ' + (fields.repName || COMPANY.name), x: 576, y: y, size: 8, font: 'lato', color: MUTED, align: 'right' });
+    y -= 28;
+    page1.push({ op: 'line', x1: 36, y1: y + 16, x2: 168, y2: y + 16, color: NAVY, width: 2.4 });
+    page1.push({ op: 'text', text: 'Scope of work', x: 36, y: y, size: 13, font: 'playfair', color: NAVY });
     page1.push({ op: 'text', text: total == null ? 'Scope preview' : 'Pricing confirmed on site', x: 576, y: y, size: 8, font: 'latoItalic', color: MUTED, align: 'right' });
-    y -= 8;
-    y = scopeRows(page1, fields, assets, y, 188, 9);
+    y -= 6;
+    y = scopeRows(page1, fields, assets, y, 176, 9);
+    y -= 10;
     var note = deckNote(fields.jobType);
     if (note) {
       wrap(assets, 'lato', note, 8, 540).forEach(function (ln) {
@@ -387,74 +424,63 @@
 
     page2.push({ op: 'rect', x: 0, y: 780, w: 612, h: 12, fill: NAVY });
     if (assets && assets.logo && assets.logo.bytes) page2.push({ op: 'image', bytes: assets.logo.bytes, w: assets.logo.w, h: assets.logo.h, x: 36, y: 728, drawW: 48, drawH: 42 });
-    page2.push({ op: 'text', text: 'VARRO RESTORATION', x: 96, y: 752, size: 13, font: 'playfair', color: NAVY });
+    page2.push({ op: 'text', text: 'Varro Restoration', x: 96, y: 752, size: 13, font: 'playfair', color: NAVY });
     page2.push({ op: 'text', text: 'Proposal Estimate', x: 96, y: 736, size: 9, font: 'lato', color: MUTED });
     page2.push({ op: 'line', x1: 36, y1: 722, x2: 576, y2: 722, color: GOLD, width: 1.4 });
-    page2.push({ op: 'line', x1: 36, y1: 708, x2: 168, y2: 708, color: NAVY, width: 2.4 });
-    page2.push({ op: 'line', x1: 168, y1: 708, x2: 576, y2: 708, color: LINE, width: 0.7 });
-    page2.push({ op: 'text', text: 'SUMMARY', x: 42, y: 690, size: 14, font: 'playfair', color: NAVY });
-    page2.push({ op: 'text', text: 'Please review and sign the proposal, adding any notes below.', x: 36, y: 668, size: 9, font: 'lato', color: MUTED });
-    page2.push({ op: 'roundRect', x: 36, y: 612, w: 540, h: 56, r: 8, fill: CARD, stroke: LINE, lineWidth: 0.8 });
-    page2.push({ op: 'text', text: sys + '  -  ' + job, x: 50, y: 644, size: 12, font: 'playfair', color: NAVY });
-    page2.push({ op: 'text', text: [fields.clients, addressLine(fields)].filter(Boolean).join('  |  '), x: 50, y: 626, size: 8, font: 'lato', color: MUTED });
-    page2.push({ op: 'text', text: total == null ? UNCONFIRMED : moneyText(total), x: 560, y: 632, size: total == null ? 10 : 16, font: total == null ? 'latoBold' : 'playfair', color: NAVY, align: 'right' });
-    page2.push({ op: 'text', text: 'WARRANTY, PAYMENTS, AND CHANGES', x: 36, y: 590, size: 12, font: 'playfair', color: NAVY });
-    var ty = 572;
-    wrap(assets, 'lato', warrantyText(fields.jobType), 9, 540).forEach(function (ln) {
-      page2.push({ op: 'text', text: ln, x: 36, y: ty, size: 9, font: 'lato', color: INK });
-      ty -= 12;
-    });
-    wrap(assets, 'lato', 'Change orders. Any change to the scope or price must be approved in a written change order signed by the homeowner and Varro Restoration before the changed work begins.', 9, 540).forEach(function (ln) {
-      page2.push({ op: 'text', text: ln, x: 36, y: ty, size: 9, font: 'lato', color: INK });
-      ty -= 12;
-    });
-    var payLine = total == null
-      ? 'Payment. Roof payments are 50% upfront and 50% at completion. Amounts will be confirmed on site. Make all payments payable to Varro Restoration.'
-      : 'Payment. Roof payments are 50% upfront (' + moneyText(halfPay(total)) + ') and 50% at completion (' + moneyText(halfPay(total)) + '). Make all payments payable to Varro Restoration.';
-    if (fields.jobType === 'gutters' || fields.jobType === 'repair') {
-      payLine = total == null
-        ? 'Payment. This work is paid in full when the work is done. The amount will be confirmed on site. Make all payments payable to Varro Restoration.'
-        : 'Payment. This work is paid in full when the work is done (' + moneyText(total) + '). Make all payments payable to Varro Restoration.';
-    }
-    wrap(assets, 'lato', payLine, 9, 540).forEach(function (ln) {
-      page2.push({ op: 'text', text: ln, x: 36, y: ty, size: 9, font: 'lato', color: INK });
-      ty -= 12;
-    });
-    if (total != null) {
-      var fee = total === 5000
-        ? 'Card payments: the 3.8% card fee is waived on this $5,000 job.'
-        : 'Card payments include a 3.8% card fee.';
-      page2.push({ op: 'text', text: fee, x: 36, y: ty, size: 9, font: 'lato', color: INK });
-      ty -= 14;
-    }
-    if (clean(fields.validityDays)) {
-      page2.push({ op: 'text', text: 'Validity. This proposal is valid for ' + clean(fields.validityDays) + ' days.', x: 36, y: ty, size: 9, font: 'lato', color: INK });
-      ty -= 14;
-    }
-    ty -= 6;
-    page2.push({ op: 'text', text: 'Customer notes', x: 36, y: ty, size: 9, font: 'lato', color: MUTED });
+    page2.push({ op: 'line', x1: 36, y1: 704, x2: 150, y2: 704, color: NAVY, width: 2.4 });
+    page2.push({ op: 'line', x1: 150, y1: 704, x2: 576, y2: 704, color: LINE, width: 0.7 });
+    page2.push({ op: 'text', text: 'Summary', x: 42, y: 686, size: 14, font: 'playfair', color: NAVY });
+    page2.push({ op: 'text', text: 'Please review and sign the proposal, adding any notes below.', x: 36, y: 662, size: 9, font: 'lato', color: MUTED });
+    page2.push({ op: 'roundRect', x: 36, y: 592, w: 540, h: 56, r: 8, fill: CARD, stroke: LINE, lineWidth: 0.8 });
+    page2.push({ op: 'text', text: sys + ' - ' + job, x: 50, y: 624, size: 12, font: 'playfair', color: NAVY });
+    page2.push({ op: 'text', text: [fields.clients, addressLine(fields)].filter(Boolean).join(' | '), x: 50, y: 606, size: 8, font: 'lato', color: MUTED });
+    page2.push({ op: 'text', text: total == null ? UNCONFIRMED : moneyText(total), x: 560, y: 612, size: total == null ? 10 : 16, font: total == null ? 'latoBold' : 'playfair', color: NAVY, align: 'right' });
+    page2.push({ op: 'text', text: 'Warranty, payments, and changes', x: 36, y: 568, size: 12, font: 'playfair', color: NAVY });
+    var ty = 546;
+    var warrantyBody = warrantyText(fields.jobType).replace(/^Workmanship warranty\.\s*/, '');
+    ty = drawLabeled(page2, assets, 'Workmanship warranty.', warrantyBody, 36, ty, 9, 540, 12);
     ty -= 8;
-    page2.push({ op: 'roundRect', x: 36, y: ty - 62, w: 540, h: 62, r: 8, stroke: LINE, lineWidth: 0.9 });
-    ty -= 78;
-    var permLines = wrap(assets, 'lato', PHOTO_PERMISSION, 9, 516);
-    var boxH = 28 + permLines.length * 12 + 36;
+    ty = drawLabeled(page2, assets, 'Change orders.', 'Any change to the scope or price must be approved in a written change order signed by the homeowner and Varro Restoration before the changed work begins.', 36, ty, 9, 540, 12);
+    ty -= 10;
+    var payBody;
+    if (fields.jobType === 'gutters' || fields.jobType === 'repair') {
+      payBody = total == null
+        ? 'This work is paid in full when the work is done. The amount will be confirmed on site. Make all payments payable to Varro Restoration.'
+        : 'This work is paid in full when the work is done (' + moneyText(total) + '). Make all payments payable to Varro Restoration.';
+    } else {
+      payBody = total == null
+        ? 'Roof payments are 50% upfront and 50% at completion. Amounts will be confirmed on site. Make all payments payable to Varro Restoration.'
+        : 'Roof payments are 50% upfront (' + moneyText(halfPay(total)) + ') and 50% at completion (' + moneyText(halfPay(total)) + '). Make all payments payable to Varro Restoration.';
+    }
+    ty = drawLabeled(page2, assets, 'Payment.', payBody, 36, ty, 9, 540, 12);
+    if (clean(fields.validityDays)) {
+      ty -= 8;
+      ty = drawLabeled(page2, assets, 'Validity.', 'This proposal is valid for ' + clean(fields.validityDays) + ' days.', 36, ty, 9, 540, 12);
+    }
+    ty -= 14;
+    page2.push({ op: 'text', text: 'Customer notes', x: 36, y: ty, size: 9, font: 'lato', color: MUTED });
+    ty -= 10;
+    page2.push({ op: 'roundRect', x: 36, y: ty - 78, w: 540, h: 78, r: 8, stroke: LINE, lineWidth: 0.9 });
+    ty -= 96;
+    var permLines = wrap(assets, 'lato', PHOTO_PERMISSION, 8, 516);
+    var boxH = 26 + permLines.length * 11 + 34;
     page2.push({ op: 'roundRect', x: 36, y: ty - boxH, w: 540, h: boxH, r: 8, stroke: GOLD, lineWidth: 1.2 });
-    var py = ty - 16;
+    var py = ty - 15;
     permLines.forEach(function (ln) {
-      page2.push({ op: 'text', text: ln, x: 48, y: py, size: 9, font: 'lato', color: INK });
-      py -= 12;
+      page2.push({ op: 'text', text: ln, x: 48, y: py, size: 8, font: 'lato', color: INK });
+      py -= 11;
     });
     py -= 6;
     page2.push({ op: 'rect', x: 50, y: py - 2, w: 9, h: 9, stroke: INK, lineWidth: 0.8 });
-    page2.push({ op: 'text', text: 'Yes, you may use photos of my project in your marketing.', x: 64, y: py, size: 9, font: 'lato', color: INK });
+    page2.push({ op: 'text', text: 'Yes, you may use photos of my project in your marketing.', x: 64, y: py, size: 8, font: 'lato', color: INK });
     py -= 14;
     page2.push({ op: 'rect', x: 50, y: py - 2, w: 9, h: 9, stroke: INK, lineWidth: 0.8 });
-    page2.push({ op: 'text', text: 'No, please keep my photos private.', x: 64, y: py, size: 9, font: 'lato', color: INK });
-    page2.push({ op: 'text', text: 'Initials:', x: 470, y: py, size: 9, font: 'lato', color: NAVY });
+    page2.push({ op: 'text', text: 'No, please keep my photos private.', x: 64, y: py, size: 8, font: 'lato', color: INK });
+    page2.push({ op: 'text', text: 'Initials:', x: 470, y: py, size: 8, font: 'lato', color: NAVY });
     page2.push({ op: 'line', x1: 508, y1: py - 1, x2: 560, y2: py - 1, color: NAVY, width: 0.8 });
-    ty = ty - boxH - 20;
-    page2.push({ op: 'text', text: 'ACCEPTANCE', x: 36, y: ty, size: 12, font: 'playfair', color: NAVY });
-    ty -= 28;
+    ty = ty - boxH - 22;
+    page2.push({ op: 'text', text: 'Acceptance', x: 36, y: ty, size: 12, font: 'playfair', color: NAVY });
+    ty -= 32;
     page2.push({ op: 'line', x1: 36, y1: ty, x2: 400, y2: ty, color: INK, width: 0.9 });
     page2.push({ op: 'line', x1: 424, y1: ty, x2: 576, y2: ty, color: INK, width: 0.9 });
     ty -= 12;

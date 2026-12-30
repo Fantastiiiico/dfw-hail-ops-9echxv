@@ -80,13 +80,26 @@
     state.fontsReady = Promise.all(jobs).then(function () { return fonts; });
     return state.fontsReady;
   }
+  function loadJpeg(url) {
+    var v = window.VARRO_ASSET_V || '20261230q';
+    return fetch(url + (url.indexOf('?') >= 0 ? '&' : '?') + 'v=' + v).then(function (r) { return r.arrayBuffer(); }).then(function (buf) {
+      var bytes = new Uint8Array(buf);
+      var size = window.PdfLite && PdfLite.jpegSize ? PdfLite.jpegSize(bytes) : { w: 1, h: 1 };
+      return { bytes: bytes, w: size.w, h: size.h };
+    });
+  }
   function loadLogo() {
     if (state.assets.logo) return Promise.resolve(state.assets.logo);
-    return fetch('assets/varro-logo.jpg').then(function (r) { return r.arrayBuffer(); }).then(function (buf) {
-      var bytes = new Uint8Array(buf);
-      var size = window.PdfLite && PdfLite.jpegSize ? PdfLite.jpegSize(bytes) : { w: 320, h: 279 };
-      state.assets.logo = { bytes: bytes, w: size.w, h: size.h };
-      return state.assets.logo;
+    return loadJpeg('assets/varro-logo.jpg').then(function (logo) {
+      state.assets.logo = logo;
+      return logo;
+    }).catch(function () { return null; });
+  }
+  function loadDefaultPhoto() {
+    if (state.assets.defaultPhoto) return Promise.resolve(state.assets.defaultPhoto);
+    return loadJpeg('assets/illustrative-roof.jpg').then(function (photo) {
+      state.assets.defaultPhoto = photo;
+      return photo;
     }).catch(function () { return null; });
   }
   function jpegFromFile(file) {
@@ -321,7 +334,7 @@
     rootEl.classList.add('on');
     document.body.style.overflow = 'hidden';
     document.getElementById('pev_pages').innerHTML = '<p class="hint" style="color:#fff;padding:20px">Building proposal preview…</p>';
-    Promise.all([loadFonts(), loadLogo()]).then(function () { return rebuild(); });
+    Promise.all([loadFonts(), loadLogo(), loadDefaultPhoto()]).then(function () { return rebuild(); });
   }
   function close() {
     rootEl.classList.remove('on');

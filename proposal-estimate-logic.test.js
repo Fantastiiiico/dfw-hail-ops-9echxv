@@ -8,8 +8,8 @@ require('./proposal-estimate-logic.js');
 var L = global.ProposalEstimateLogic;
 var Pdf = global.PdfLite;
 
-function jpegLogo() {
-  var buf = fs.readFileSync('./assets/varro-logo.jpg');
+function jpegFile(path) {
+  var buf = fs.readFileSync(path);
   var bytes = new Uint8Array(buf);
   var size = Pdf.jpegSize(bytes);
   return { bytes: bytes, w: size.w, h: size.h };
@@ -50,7 +50,15 @@ assert.ok(L.shareText(fields).indexOf('$') < 0);
 assert.strictEqual(L.pdfFilename(fields, '2026-12-30'), 'Varro-Proposal-Estimate-Rivera-2026-12-30.pdf');
 assert.ok(L.pdfFilename(fields, '2026-12-30').indexOf('13997') < 0);
 
-var assets = { fonts: global.ProposalFonts, logo: jpegLogo() };
+var blank = L.prefill({});
+assert.strictEqual(blank.clients, '');
+assert.strictEqual(blank.email, '');
+assert.strictEqual(blank.street, '');
+assert.ok(String(blank.clients).indexOf('Alex') < 0);
+assert.ok(JSON.stringify(blank).indexOf('Sample Oak') < 0);
+assert.ok(JSON.stringify(blank).indexOf('13997') < 0);
+
+var assets = { fonts: global.ProposalFonts, logo: jpegFile('./assets/varro-logo.jpg'), defaultPhoto: jpegFile('./assets/illustrative-roof.jpg') };
 var unconfirmed = L.build(fields, assets);
 assert.ok(unconfirmed.pageCount <= 2);
 assert.ok(unconfirmed.pageCount >= 1);
@@ -85,7 +93,14 @@ assert.ok(confirmed.text.indexOf('$6,998.50') >= 0);
 assert.ok(confirmed.text.indexOf('Pricing confirmed on site') >= 0);
 assert.ok(confirmed.text.indexOf('Pricing will be confirmed on site.') < 0);
 assert.ok(confirmed.shareText.indexOf('$13,997.00') >= 0);
-assert.ok(confirmed.text.indexOf('3.8%') >= 0);
+assert.ok(confirmed.text.indexOf('3.8%') < 0);
+assert.ok(confirmed.text.indexOf('Illustrative roof photo') >= 0);
+assert.ok(unconfirmed.text.indexOf('Illustrative roof photo') >= 0);
+assert.ok(unconfirmed.text.indexOf('Protection and cleanup') >= 0);
+assert.ok(unconfirmed.text.indexOf('Roofing nails and sealant') >= 0);
+assert.ok(confirmed.text.indexOf('Workmanship warranty.') >= 0);
+assert.ok(confirmed.text.indexOf('Change orders.') >= 0);
+assert.ok(confirmed.text.indexOf('Payment.') >= 0);
 assert.ok(!/tax/i.test(confirmed.text));
 
 var changed = L.applyPriceChange(confirmedFields, '14997');
@@ -112,5 +127,9 @@ assert.ok(confirmedFile.indexOf('/TrueType') >= 0);
 
 var sag = Pdf.buildPdf([{ text: 'Service agreement still builds', size: 12 }]);
 assert.ok(Buffer.from(sag).toString('latin1').indexOf('%PDF-1.4') === 0);
+var measureSrc = fs.readFileSync('./roof-measure.js', 'utf8');
+assert.ok(measureSrc.indexOf('window.print') < 0);
+assert.ok(measureSrc.indexOf('openProposal') >= 0);
+assert.ok(measureSrc.indexOf('showReport(row.report)') >= 0);
 
 console.log('proposal-estimate-logic: checks passed');
