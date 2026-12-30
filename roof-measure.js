@@ -11,7 +11,7 @@
 
   var css = document.createElement('link');
   css.rel = 'stylesheet';
-  css.href = 'roof-measure.css?v=20261230q';
+  css.href = 'roof-measure.css?v=20261230t';
   document.head.appendChild(css);
 
   var root = document.createElement('div');
@@ -466,7 +466,9 @@
     var takeoffEdited = false;
     var complexity = 'medium';
     function paintBall() {
-      var quote = Lgc.complexityQuote({
+      var cxOn = $('rm_calc') && $('rm_calc').querySelector('[data-cx].on');
+    if (cxOn) complexity = cxOn.getAttribute('data-cx') || complexity;
+    var quote = Lgc.complexityQuote({
         complexity: complexity,
         sqft: rep.areaSqft,
         rateLow: +$('rm_rate_good').value,
@@ -477,6 +479,7 @@
       $('rm_sqline').textContent = Lgc.fmtNum(quote.squaresLow, 1) + '–' + Lgc.fmtNum(quote.squaresHigh, 1) + ' squares · ' + quote.wastePct + '% waste';
       $('rm_range').textContent = money(quote.ballparkLow) + '–' + money(quote.ballparkHigh);
       $('rm_ballnote').textContent = quote.note;
+      if (typeof persistEstimate === 'function') persistEstimate();
       if (!takeoffEdited) $('rm_tsq').value = String(Math.round(quote.squaresHigh * 100) / 100);
       saveRates();
       try {
@@ -559,6 +562,7 @@
       $(id).addEventListener('input', function () {
         if (id === 'rm_tsq') takeoffEdited = true;
         paintTake();
+        persistEstimate();
       });
     });
     $('rm_copy').onclick = function () {
@@ -567,8 +571,92 @@
       if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, function () { window.prompt('Copy this order list:', text); });
       else window.prompt('Copy this order list:', text);
     };
+    function persistEstimate() {
+      var snap = readEstimate();
+      if (report) report.estimate = snap;
+      var list = history();
+      var changed = false;
+      list.forEach(function (row) {
+        if (row && row.report && report && row.address === report.address && row.lat === report.lat && row.lon === report.lon) {
+          row.estimate = snap;
+          row.report.estimate = snap;
+          changed = true;
+        }
+      });
+      if (changed) writeJson(HIST, list);
+    }
+    ['rm_tsq', 'rm_eave', 'rm_rake', 'rm_ridge', 'rm_hip', 'rm_valley', 'rm_flash', 'rm_boots', 'rm_deck', 'rm_ice'].forEach(function (id) {
+      $(id).addEventListener('change', persistEstimate);
+    });
+    $('rm_calc').querySelectorAll('[data-mode]').forEach(function (b) {
+      b.addEventListener('click', persistEstimate);
+    });
+    if (report && report.estimate) {
+      if (report.estimate.complexity) complexity = report.estimate.complexity;
+      if (report.estimate.takeoffInput && report.estimate.takeoffInput.totalSquares) takeoffEdited = true;
+      restoreEstimate(report.estimate);
+    }
     paintBall();
     paintTake();
+    persistEstimate();
+  }
+  function readEstimate() {
+    if (!$('rm_calc')) return report && report.estimate ? report.estimate : null;
+    var modeBtn = $('rm_calc').querySelector('[data-mode].on');
+    var cxBtn = $('rm_calc').querySelector('[data-cx].on');
+    var quote = Lgc.complexityQuote({
+      complexity: cxBtn ? cxBtn.getAttribute('data-cx') : 'medium',
+      sqft: report ? report.areaSqft : 0,
+      rateLow: +$('rm_rate_good').value,
+      rateHigh: +$('rm_rate_best').value,
+      steep: $('rm_steep').checked,
+      story: $('rm_story').checked
+    });
+    var take = Lgc.materialTakeoff({
+      totalSquares: +$('rm_tsq').value, eave: +$('rm_eave').value, rake: +$('rm_rake').value,
+      ridge: +$('rm_ridge').value, hip: +$('rm_hip').value, valley: +$('rm_valley').value,
+      flashing: +$('rm_flash').value, boots: +$('rm_boots').value, decking: +$('rm_deck').value,
+      iceEaves: $('rm_ice').checked
+    });
+    return {
+      mode: modeBtn ? modeBtn.getAttribute('data-mode') : 'ball',
+      complexity: quote.complexityKey,
+      wastePct: quote.wastePct,
+      squaresLow: Math.round(quote.squaresLow * 10) / 10,
+      squaresHigh: Math.round(quote.squaresHigh * 100) / 100,
+      squares: report ? report.squares : '',
+      pitchLabel: report ? report.pitchLabel : '',
+      steep: $('rm_steep').checked,
+      story: $('rm_story').checked,
+      quoteLow: quote.ballparkLow,
+      quoteHigh: quote.ballparkHigh,
+      takeoff: take,
+      takeoffInput: {
+        totalSquares: $('rm_tsq').value, eave: $('rm_eave').value, rake: $('rm_rake').value,
+        ridge: $('rm_ridge').value, hip: $('rm_hip').value, valley: $('rm_valley').value,
+        flashing: $('rm_flash').value, boots: $('rm_boots').value, decking: $('rm_deck').value,
+        iceEaves: $('rm_ice').checked
+      }
+    };
+  }
+  function restoreEstimate(est) {
+    if (!est || !$('rm_calc')) return;
+    if (est.complexity) {
+      $('rm_calc').querySelectorAll('[data-cx]').forEach(function (x) { x.classList.toggle('on', x.getAttribute('data-cx') === est.complexity); });
+    }
+    if ($('rm_steep')) $('rm_steep').checked = !!est.steep;
+    if ($('rm_story')) $('rm_story').checked = !!est.story;
+    var input = est.takeoffInput || {};
+    Object.keys(input).forEach(function (k) {
+      var id = { totalSquares: 'rm_tsq', eave: 'rm_eave', rake: 'rm_rake', ridge: 'rm_ridge', hip: 'rm_hip', valley: 'rm_valley', flashing: 'rm_flash', boots: 'rm_boots', decking: 'rm_deck' }[k];
+      if (id && $(id) && input[k] != null && input[k] !== '') $(id).value = input[k];
+    });
+    if ($('rm_ice')) $('rm_ice').checked = !!input.iceEaves;
+    if (est.mode) {
+      $('rm_ball').hidden = est.mode !== 'ball';
+      $('rm_take').hidden = est.mode !== 'take';
+      $('rm_calc').querySelectorAll('[data-mode]').forEach(function (x) { x.classList.toggle('on', x.getAttribute('data-mode') === est.mode); });
+    }
   }
   function showReport(rep) {
     report = rep;
@@ -842,7 +930,10 @@
     el.querySelectorAll('[data-h]').forEach(function (b) {
       b.onclick = function () {
         var row = history()[+b.getAttribute('data-h')];
-        if (row && row.report) showReport(row.report);
+        if (row && row.report) {
+          if (row.estimate) row.report.estimate = row.estimate;
+          showReport(row.report);
+        }
       };
     });
     var clr = $('rm_clearhist');
@@ -865,8 +956,11 @@
         if (leads[i] && String(leads[i].address || '').toLowerCase() === addr) { lead = leads[i]; break; }
       }
     } catch (e) { lead = null; }
+    var estimate = readEstimate() || (report && report.estimate) || null;
+    if (estimate && report) report.estimate = estimate;
     ProposalEstimate.open({
       report: report,
+      estimate: estimate,
       address: report.address || (here && here.address) || '',
       ownerName: (here && here.owner) || '',
       lead: lead || {},

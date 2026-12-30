@@ -37,6 +37,26 @@ assert.strictEqual(fields.city, 'Plano');
 assert.strictEqual(fields.zip, '75024');
 assert.strictEqual(fields.price, '');
 assert.strictEqual(fields.pricingConfirmed, false);
+var estimated = L.prefill({
+  lead: lead,
+  report: { address: lead.address, squares: 28.4 },
+  estimate: { squaresHigh: 32.66, wastePct: 15, pitchLabel: '6/12', quoteLow: 14807, quoteHigh: 20257, steep: true, story: false }
+});
+assert.strictEqual(estimated.price, '20257');
+assert.strictEqual(estimated.pricingConfirmed, false);
+assert.ok(String(estimated.scope.roofSize || '').indexOf('32.7 squares') >= 0 || String(estimated.scope.roofSize || '').indexOf('32.66 squares') >= 0);
+assert.ok(JSON.stringify(estimated.scope).indexOf('475') < 0);
+assert.ok(JSON.stringify(estimated.scope).indexOf('Good') < 0);
+var estimatedPdf = L.build(estimated, { fonts: global.ProposalFonts, logo: jpegFile('./assets/varro-logo.jpg'), defaultPhoto: jpegFile('./assets/illustrative-roof.jpg') });
+assert.ok(estimatedPdf.text.indexOf('$') < 0);
+assert.ok(estimatedPdf.text.indexOf('20257') < 0);
+assert.ok(estimatedPdf.text.indexOf('Roof size') >= 0);
+assert.ok(estimatedPdf.text.indexOf('Protection and cleanup') >= 0);
+estimated.pricingConfirmed = true;
+var estimatedConfirmed = L.build(estimated, { fonts: global.ProposalFonts });
+assert.ok(estimatedConfirmed.text.indexOf('$20,257.00') >= 0);
+assert.ok(estimatedConfirmed.text.indexOf('14807') < 0);
+assert.ok(estimatedConfirmed.bytes.length > 1000);
 assert.strictEqual(fields.jobType, 'replacement');
 assert.ok(fields.scope.length >= 8);
 assert.ok(JSON.stringify(fields).indexOf('5467') < 0);

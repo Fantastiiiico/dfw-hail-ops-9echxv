@@ -289,7 +289,7 @@
     objects[catalogId] = '<< /Type /Catalog /Pages ' + pagesId + ' 0 R >>';
     objects[pagesId] = '<< /Type /Pages /Kids [' + pageIds.map(function (id) { return id + ' 0 R'; }).join(' ') + '] /Count ' + pageIds.length + ' >>';
 
-    var chunks = [latin1('%PDF-1.4\n')];
+    var chunks = [latin1('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n')];
     var offset = chunks[0].length;
     var xref = [0];
     var count = nextId;
