@@ -402,6 +402,16 @@
     });
     return y - 58;
   }
+  var SUPPLEMENTS_NOTE = "Supplements are additional amounts your insurance company approves and pays for covered work that wasn't included in its original estimate.";
+  function supplementsNote(ops, y, total, assets) {
+    if (total == null) return y;
+    y -= 4;
+    wrap(assets, 'lato', SUPPLEMENTS_NOTE, 7.5, 540).forEach(function (ln) {
+      ops.push({ op: 'text', text: ln, x: 36, y: y, size: 7.5, font: 'lato', color: MUTED });
+      y -= 10;
+    });
+    return y - 2;
+  }
 
   function scopeRows(ops, fields, assets, y, minY, size) {
     var items = cloneScope(fields.scope);
@@ -444,7 +454,7 @@
     var page1 = [];
     var page2 = [];
     drawHeaderCover(page1, assets);
-    var photoBottom = drawPhotoBand(page1, assets, 726, 94);
+    var photoBottom = drawPhotoBand(page1, assets, 726, 84);
     var y = photoBottom - 18;
     page1.push({ op: 'text', text: longDate(fields.date) + '  |  Proposal Estimate', x: 36, y: y, size: 9, font: 'lato', color: MUTED });
     if (fields.clients || fields.email || addressLine(fields)) page1.push({ op: 'text', text: 'PREPARED FOR', x: 576, y: y, size: 8, font: 'latoBold', color: GOLD, align: 'right' });
@@ -491,6 +501,7 @@
     }
     y -= 6;
     y = totalBar(page1, y, total, assets);
+    y = supplementsNote(page1, y, total, assets);
     paymentBoxes(page1, y, total, fields.jobType);
     footer(page1, 1, 2, assets);
 
@@ -589,6 +600,7 @@
     y -= 6;
     y = scopeRows(ops, fields, assets, y, 292, 9);
     y = totalBar(ops, y - 4, total, assets);
+    y = supplementsNote(ops, y, total, assets);
     y = paymentBoxes(ops, y, total, fields.jobType);
     wrap(assets, 'lato', warrantyText(fields.jobType), 9, 540).forEach(function (ln) {
       ops.push({ op: 'text', text: ln, x: 36, y: y, size: 9, font: 'lato', color: INK });
