@@ -51,11 +51,13 @@ var estimatedPdf = L.build(estimated, { fonts: global.ProposalFonts, logo: jpegF
 assert.ok(estimatedPdf.text.indexOf('$') < 0);
 assert.ok(estimatedPdf.text.indexOf('20257') < 0);
 assert.ok(estimatedPdf.text.indexOf('supplements') < 0);
+assert.ok(estimatedPdf.text.indexOf('Supplements are additional amounts') < 0);
 assert.ok(estimatedPdf.text.indexOf('Roof size') >= 0);
 assert.ok(estimatedPdf.text.indexOf('Protection and cleanup') >= 0);
 estimated.pricingConfirmed = true;
 var estimatedConfirmed = L.build(estimated, { fonts: global.ProposalFonts });
 assert.ok(estimatedConfirmed.text.indexOf('$20,257.00 + supplements') >= 0);
+assert.ok(estimatedConfirmed.text.indexOf("Supplements are additional amounts your insurance company approves and pays for covered work that wasn't included in its original estimate.") >= 0);
 assert.ok(estimatedConfirmed.text.indexOf('$10,128.50 + supplements') < 0);
 assert.ok(estimatedConfirmed.text.indexOf('14807') < 0);
 var sixFigure = L.prefill({
